@@ -27,7 +27,7 @@ function buildHelper({ serverUrl, pairCode = '' }) {
   const main = fs.readFileSync(path.join(__dirname, 'helper', 'main.js'), 'utf8');
 
   return `#!/usr/bin/env node
-// Codecraft Computer Helper. Run it with:  node codecraft-computer-helper.js
+// Codecraft Computer Helper. Run it with:  node codecraft-computer-helper.cjs (.cjs, not .js: Windows would open a .js with its old script engine)
 // Built ${new Date().toISOString()}. Needs Node.js 18+. No other installs needed.
 // Options: --change-folders (pick folders again), --advanced (also apps it may start), --forget (remove this PC's settings).
 'use strict';
@@ -81,7 +81,7 @@ function buildWindowsLauncher(opts) {
     'set "CC_SELF=%~f0"',
     'set "CC_DIR=%LOCALAPPDATA%\\Codecraft"',
     'if not exist "%CC_DIR%" mkdir "%CC_DIR%"',
-    'set "CC_JS=%CC_DIR%\\codecraft-computer-helper.js"',
+    'set "CC_JS=%CC_DIR%\\codecraft-computer-helper.cjs"',
     // Unpack everything after the marker line into CC_JS (UTF-8, no BOM).
     "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$l=Get-Content -LiteralPath $env:CC_SELF; $i=[array]::IndexOf($l, ':__CODECRAFT_'+'JS__'); if($i -lt 0){exit 1}; [IO.File]::WriteAllLines($env:CC_JS, [string[]]$l[($i+1)..($l.Length-1)])\"",
     'if errorlevel 1 (',

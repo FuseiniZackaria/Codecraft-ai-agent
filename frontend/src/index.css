@@ -165,18 +165,20 @@ body {
   width: 26px;
   height: 26px;
 }
-.cc-loader__left {
+.cc-loader__ring {
   stroke: var(--color-text);
-  animation: cc-left 1.6s ease-in-out infinite;
 }
-.cc-loader__right {
-  stroke: var(--color-accent);
-  animation: cc-right 1.6s ease-in-out infinite;
+.cc-loader__arrow {
+  fill: #f26522;
 }
-.cc-loader__dot {
-  fill: var(--color-accent);
-  transform-origin: 16px 16px;
-  animation: cc-dot 1.6s ease-in-out infinite;
+.cc-loader__code-mark {
+  stroke: #f26522;
+}
+/* The ring + arrowhead turn around the ring's centre (30.5, 33.5 in the 64-unit box). */
+.cc-loader__orbit {
+  transform-box: view-box;
+  transform-origin: 30.5px 33.5px;
+  animation: cc-orbit 1.6s ease-in-out infinite;
 }
 .cc-loader__word {
   display: flex;
@@ -220,24 +222,14 @@ body {
   0%, 60%, 100% { transform: translateY(0); opacity: 1; }
   30% { transform: translateY(-0.35em); opacity: 0.55; }
 }
-@keyframes cc-left {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(-2px); }
-}
-@keyframes cc-right {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(2px); }
-}
-@keyframes cc-dot {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.8); }
+@keyframes cc-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 /* Motion off: show the logo and word still. */
 @media (prefers-reduced-motion: reduce) {
-  .cc-loader__left,
-  .cc-loader__right,
-  .cc-loader__dot,
+  .cc-loader__orbit,
   .cc-loader__word span {
     animation: none !important;
   }

@@ -46,7 +46,7 @@ router.get('/helper', async (req, res) => {
     const opts = { serverUrl: publicServerUrl(req), pairCode: code };
     // Windows: one file to double-click. Others: the plain script, run with node.
     if (req.query.format === 'windows') return res.json({ filename: 'codecraft-computer-helper.cmd', content: buildWindowsLauncher(opts) });
-    res.json({ filename: 'codecraft-computer-helper.js', content: buildHelper(opts) });
+    res.json({ filename: 'codecraft-computer-helper.cjs', content: buildHelper(opts) });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

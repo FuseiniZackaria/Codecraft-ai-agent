@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <!-- ?v= forces browsers to drop a cached old icon; bump it whenever the icon changes. -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=3" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,26 +18,29 @@
       html, body { margin: 0; background: #ffffff; }
       .cc-boot { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
       .cc-boot svg { width: 44px; height: 44px; }
-      .cc-boot .l { stroke: #0f1b2e; animation: cc-boot-l 1.6s ease-in-out infinite; }
-      .cc-boot .r { stroke: #f5811f; animation: cc-boot-r 1.6s ease-in-out infinite; }
-      .cc-boot .d { fill: #f5811f; transform-origin: 16px 16px; animation: cc-boot-d 1.6s ease-in-out infinite; }
+      .cc-boot .ring { stroke: #0f1b2e; }
+      .cc-boot .arrow { fill: #f26522; }
+      .cc-boot .code { stroke: #f26522; }
+      .cc-boot .orbit { transform-box: view-box; transform-origin: 30.5px 33.5px; animation: cc-boot-o 1.6s ease-in-out infinite; }
       .cc-boot .w { display: flex; font: 700 28px/1 "Space Grotesk", ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.28em; margin-right: -0.28em; }
       .cc-boot .w span { display: inline-block; color: #0f1b2e; animation: cc-boot-w 1.6s ease-in-out infinite; }
       .cc-boot .w span.o { color: #f5811f; }
       @keyframes cc-boot-w { 0%, 60%, 100% { transform: translateY(0); opacity: 1; } 30% { transform: translateY(-0.35em); opacity: 0.55; } }
-      @keyframes cc-boot-l { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-2px); } }
-      @keyframes cc-boot-r { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
-      @keyframes cc-boot-d { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.8); } }
+      @keyframes cc-boot-o { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) { .cc-boot * { animation: none !important; } }
     </style>
   </head>
   <body>
     <div id="root">
       <div class="cc-boot" role="status" aria-label="Loading CodeCraft">
-        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <path class="l" d="M12 6L4 16L12 26" stroke-width="2.5" stroke-linecap="square" />
-          <path class="r" d="M20 6L28 16L20 26" stroke-width="2.5" stroke-linecap="square" />
-          <rect class="d" x="15" y="15" width="2" height="2" />
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <g class="orbit">
+            <path class="ring" d="M40.3 17.8A18.5 18.5 0 1 0 48.7 30.3" stroke-width="5" stroke-linecap="round" />
+            <path class="arrow" d="M37.9 23.7L53.5 17.9L50.7 35.7Z" />
+          </g>
+          <g class="code" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M25.5 29.1L21.7 33.5L25.5 37.9" /><path d="M32.1 27.5L28.7 39.5" /><path d="M35.3 29.1L39.1 33.5L35.3 37.9" />
+          </g>
         </svg>
         <div class="w" aria-hidden="true"><span style="animation-delay:0s">C</span><span style="animation-delay:.08s">O</span><span style="animation-delay:.16s">D</span><span style="animation-delay:.24s">E</span><span class="o" style="animation-delay:.32s">C</span><span class="o" style="animation-delay:.4s">R</span><span class="o" style="animation-delay:.48s">A</span><span class="o" style="animation-delay:.56s">F</span><span class="o" style="animation-delay:.64s">T</span></div>
       </div>

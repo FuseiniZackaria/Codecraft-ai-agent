@@ -11,7 +11,7 @@ import { api } from '../services/api';
  * Only their own requests ever reach it - nobody else, not even the owner.
  */
 
-const RUN_CMD = 'node codecraft-computer-helper.js';
+const RUN_CMD = 'node codecraft-computer-helper.cjs';
 
 function timeAgo(iso) {
   if (!iso) return 'never';

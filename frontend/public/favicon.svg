@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-  <style>
-    .left { stroke: #0f1b2e; }
-    @media (prefers-color-scheme: dark) { .left { stroke: #f3f4f6; } }
-  </style>
-  <path class="left" d="M12 6L4 16L12 26" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
-  <path d="M20 6L28 16L20 26" stroke="#f5811f" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
-  <rect x="14.5" y="14.5" width="3" height="3" fill="#f5811f"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <!-- CodeCraft GH mark: open ring with an orange arrowhead around </>, on the navy brand tile. -->
+  <rect width="64" height="64" rx="14" fill="#101c3f"/>
+  <path d="M40.3 17.8A18.5 18.5 0 1 0 48.7 30.3" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M37.9 23.7L53.5 17.9L50.7 35.7Z" fill="#f26522"/>
+  <g stroke="#f26522" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25.5 29.1L21.7 33.5L25.5 37.9"/>
+    <path d="M32.1 27.5L28.7 39.5"/>
+    <path d="M35.3 29.1L39.1 33.5L35.3 37.9"/>
+  </g>
 </svg>
