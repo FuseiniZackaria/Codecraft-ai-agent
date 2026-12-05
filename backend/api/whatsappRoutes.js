@@ -140,7 +140,7 @@ router.get('/session', async (req, res) => {
     const wrongUrl = Array.isArray(live.webhooks) && !live.webhooks.includes(hook);
     const staleKey = provider.name === 'waha' && WahaProvider.staleWebhooks(live.rawWebhooks || [], hook).length > 0;
     if (provider.name === 'waha' && hook && live.status === 'WORKING' && (wrongUrl || staleKey)) {
-      console.log(`[whatsapp] updating ${sessionName} webhook to ${hook}${staleKey ? ' (re-registering it with the current WAHA_WEBHOOK_SECRET)' : ''}`);
+      console.log(`[whatsapp] updating ${sessionName} webhook to ${hook}${staleKey ? ' (re-registering it: current WAHA_WEBHOOK_SECRET and the message.any event)' : ''}`);
       await provider.startSession(sessionName, { webhookUrl: hook, metadata: { 'user.id': req.user.id } })
         .catch((err) => console.warn(`[whatsapp] webhook update failed: ${err.message}`));
       const again = await provider.getStatus(sessionName).catch(() => null);

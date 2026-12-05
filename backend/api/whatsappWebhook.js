@@ -5,8 +5,10 @@ const WahaProvider = require('../core/whatsapp/WahaProvider');
 const messaging = require('../core/whatsapp/messaging');
 
 /**
- * POST /api/webhooks/whatsapp - WAHA calls this for "message" and
- * "session.status" events. Public (WAHA has no user login), so every request
+ * POST /api/webhooks/whatsapp - WAHA calls this for "message.any" (older
+ * sessions: "message") and "session.status" events. Messages the linked account
+ * sent itself (the owner typing on their phone, or CodeCraft's own replies) are
+ * saved and never answered. Public (WAHA has no user login), so every request
  * must carry a valid X-Webhook-Hmac signature made with WAHA_WEBHOOK_SECRET.
  * Mounted in server.js BEFORE the /api auth middleware.
  *
@@ -80,12 +82,13 @@ router.post('/', (req, res) => {
     console.log(`[webhook] whatsapp (waha) ignored: ${event.reason}`);
     return res.sendStatus(200);
   }
-  if (event.type === 'message' && seenRecently(event.message.waMessageId)) {
+  const isMessage = event.type === 'message' || event.type === 'own_message';
+  if (isMessage && seenRecently(event.message.waMessageId)) {
     console.log(`[webhook] whatsapp (waha): repeat delivery of ${event.message.waMessageId} ignored`);
     return res.sendStatus(200);
   }
-  if (event.type === 'message') {
-    console.log(`[webhook] whatsapp (waha) message ${event.message.waMessageId} on ${event.sessionName}`);
+  if (isMessage) {
+    console.log(`[webhook] whatsapp (waha) ${event.type === 'own_message' ? 'own message' : 'message'} ${event.message.waMessageId} on ${event.sessionName}`);
   }
   res.sendStatus(200);
 
@@ -95,7 +98,7 @@ router.post('/', (req, res) => {
         await messaging.handleSessionStatus(event);
         return;
       }
-      if (event.type !== 'message') return;
+      if (!isMessage) return;
 
       const session = await store.getSessionByName(event.sessionName);
       if (!session) {
@@ -112,6 +115,14 @@ router.post('/', (req, res) => {
           logFailure(`couldn't find the phone number behind ${event.message.lid} - WhatsApp didn't share it`, { sessionName: event.sessionName });
           return;
         }
+      }
+      // Sent from the linked account (owner's phone / CodeCraft): saved, never answered.
+      if (event.type === 'own_message') {
+        const own = await messaging.handleOwnMessage({
+          providerName: 'waha', sessionName: event.sessionName, userId: session.user_id, workspaceId: session.workspace_id, message: event.message,
+        });
+        if (own.error) logFailure(`own message ${event.message.waMessageId}: ${own.error}`, { sessionName: event.sessionName });
+        return;
       }
       const result = await messaging.handleIncomingMessage({
         providerName: 'waha',

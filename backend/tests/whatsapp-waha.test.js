@@ -103,7 +103,8 @@ const WS = 'wwwwwwww-wwww-wwww-wwww-wwwwwwwwwwww';
   assert.strictEqual(started.status, 'SCAN_QR_CODE');
   const hook = wahaSessions.get(sessionA).config.webhooks[0];
   assert.strictEqual(hook.url, 'https://backend.example.com/api/webhooks/whatsapp');
-  assert.deepStrictEqual(hook.events, ['message', 'session.status']);
+  // message.any: also the owner's own messages (typed on their phone) - saved, never answered.
+  assert.deepStrictEqual(hook.events, ['message.any', 'session.status']);
   assert.strictEqual(hook.hmac.key, 'test-webhook-secret');
   assert.ok((await waha.getQR(sessionA)).startsWith('data:image/png;base64,'));
   assert.deepStrictEqual((await waha.getStatus(sessionA)).webhooks, ['https://backend.example.com/api/webhooks/whatsapp'], 'status reports the registered webhook (used to re-point it)');
@@ -123,8 +124,10 @@ const WS = 'wwwwwwww-wwww-wwww-wwww-wwwwwwwwwwww';
   assert.strictEqual(waha.handleIncomingWebhook(signed(msgEvent, 'wrong-secret')).type, 'rejected');
   assert.strictEqual(waha.handleIncomingWebhook({ ...signed(msgEvent), headers: {} }).type, 'rejected');
   assert.strictEqual(waha.handleIncomingWebhook(signed({ ...msgEvent, payload: { ...msgEvent.payload, from: '1203630@g.us' } })).type, 'ignored');
-  assert.strictEqual(waha.handleIncomingWebhook(signed({ ...msgEvent, payload: { ...msgEvent.payload, fromMe: true } })).type, 'ignored');
-  console.log('✓ webhooks: valid signature accepted; wrong/missing signature rejected; groups and own messages ignored');
+  // Own messages (owner's phone / CodeCraft's sends) are recognised - saved, never answered - except in groups.
+  assert.strictEqual(waha.handleIncomingWebhook(signed({ ...msgEvent, payload: { ...msgEvent.payload, fromMe: true } })).type, 'own_message');
+  assert.strictEqual(waha.handleIncomingWebhook(signed({ ...msgEvent, payload: { ...msgEvent.payload, fromMe: true, from: '1203630@g.us', to: '1203630@g.us', id: 'true_1203630@g.us_X' } })).type, 'ignored');
+  console.log('✓ webhooks: valid signature accepted; wrong/missing signature rejected; groups ignored; own messages recognised');
 
   // 5. Twilio produces the same message shape
   const tw = twilioProvider.handleIncomingWebhook({ body: { MessageSid: 'SM1', From: 'whatsapp:+233200000002', Body: 'hello', ProfileName: 'Kofi' } });
@@ -231,7 +234,12 @@ const WS = 'wwwwwwww-wwww-wwww-wwww-wwwwwwwwwwww';
   assert.strictEqual((await messaging.handleIncomingMessage(msg('s-5', 'START'))).optedIn, true);
   assert.strictEqual(await store.isOptedOut(sessionA, C), false);
   assert.ok(calls.some((c) => c.path === '/api/sendText' && c.body.text === messaging.START_NOTICE), 'START confirmed');
+  // The admin's hand-typed reply above starts the human-takeover window (the agent
+  // would rightly stay quiet) - this check is about START, so takeover is off here.
+  const takeoverWas = config.whatsapp.takeoverMinutes;
+  config.whatsapp.takeoverMinutes = 0;
   assert.strictEqual((await messaging.handleIncomingMessage(msg('s-6', 'great, what are your prices?'))).routed, true, 'auto-replies resume');
+  config.whatsapp.takeoverMinutes = takeoverWas;
   console.log('✓ STOP: confirmed once, then no automatic messages (manual replies still allowed); START re-subscribes');
 
   // 9c. Auto-reply rate limit per contact

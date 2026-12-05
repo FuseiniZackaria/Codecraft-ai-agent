@@ -10,6 +10,13 @@
 if (process.env.CC_TESTING !== '1') {
   require('dotenv').config();
 }
+
+// A number from an env var where 0 is a real value (e.g. "0 = off"); unset or not a number -> the default.
+function numberOr(raw, fallback) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
 const fs = require('fs');
 const path = require('path');
 
@@ -109,6 +116,15 @@ module.exports = {
     // Auto-replies to one contact per hour (stops endless back-and-forth with another bot).
     // When it's reached, the owner is alerted to take over (nothing is silently dropped).
     autoReplyMaxPerContactPerHour: Number(process.env.WA_AUTO_REPLY_MAX_PER_CONTACT_HOUR) || 10,
+    // Human takeover: the agent stays quiet in a chat for this many minutes after
+    // the owner personally typed in it (phone or Inbox). 0 = off.
+    takeoverMinutes: numberOr(process.env.WHATSAPP_TAKEOVER_MINUTES, 60),
+    // The owner started the chat and the customer replies more than this many hours
+    // after the owner's last message: the reply is drafted and held for approval. 0 = off.
+    holdAfterGapHours: numberOr(process.env.WHATSAPP_HOLD_AFTER_GAP_HOURS, 24),
+    // History the agent reads before replying: the last N messages or the last D days, whichever covers more.
+    historyMessages: Math.max(1, numberOr(process.env.WHATSAPP_HISTORY_MESSAGES, 30)),
+    historyDays: Math.max(0, numberOr(process.env.WHATSAPP_HISTORY_DAYS, 14)),
   },
   waha: {
     // WAHA (image devlikeapro/waha) running as its own Render web service. Unset = WAHA features report "not configured".

@@ -66,12 +66,17 @@ function secretFingerprint(secret = config.waha.webhookSecret) {
   return secret ? crypto.createHash('sha256').update(secret).digest('hex').slice(0, 12) : null;
 }
 
+// "message.any" = every message in the account, including the owner's own (typed on
+// their phone, or sent through WAHA by the agent) - WAHA's plain "message" event leaves
+// those out. The webhook route stores the owner's own messages and never answers them.
+const WEBHOOK_EVENTS = ['message.any', 'session.status'];
+
 function sessionConfig({ webhookUrl, metadata }) {
   const fp = secretFingerprint();
   const webhooks = webhookUrl
     ? [{
       url: webhookUrl,
-      events: ['message', 'session.status'],
+      events: WEBHOOK_EVENTS,
       ...(config.waha.webhookSecret ? { hmac: { key: config.waha.webhookSecret } } : {}),
       ...(fp ? { customHeaders: [{ name: FINGERPRINT_HEADER, value: fp }] } : {}),
       // A sleeping free-plan backend takes ~30-60s to wake: keep retrying for ~2 minutes.
@@ -113,6 +118,8 @@ function staleWebhooks(webhooks, url) {
   if (!fp) return [];
   return webhooks.filter((w) => w.url === url).filter((w) => {
     if (!w.hmac?.key) return true;
+    // Registered before the owner's own messages were captured: re-register for "message.any".
+    if (Array.isArray(w.events) && !w.events.includes('message.any') && !w.events.includes('*')) return true;
     if (typeof w.hmac.key === 'string' && !w.hmac.key.includes('*') && w.hmac.key !== config.waha.webhookSecret) return true;
     const header = (w.customHeaders || []).find((h) => String(h.name).toLowerCase() === FINGERPRINT_HEADER.toLowerCase());
     return !header || header.value !== fp;
@@ -341,8 +348,9 @@ function handleIncomingWebhook(req) {
     };
   }
 
-  if (event === 'message') {
-    if (payload.fromMe) return { type: 'ignored', reason: 'own message' };
+  // "message.any" (current sessions) and "message" (sessions registered before) carry the same payload.
+  if (event === 'message' || event === 'message.any') {
+    if (payload.fromMe) return ownMessage(sessionName, payload, me);
     const from = String(payload.from || '');
     const isLid = /@lid$/.test(from);
     if (!isLid && !/@(c\.us|s\.whatsapp\.net)$/.test(from)) {
@@ -376,8 +384,74 @@ function handleIncomingWebhook(req) {
   return { type: 'ignored', reason: `event ${event}` };
 }
 
+/** The chat a WAHA id belongs to: "{true|false}_{chatId}_{id}" -> chatId (or ''). */
+function chatIdFromMessageId(id) {
+  const m = String(id || '').match(/^(?:true|false)_([^_]+@[^_]+)_/);
+  return m ? m[1] : '';
+}
+
+/**
+ * A message sent FROM the linked account (typed on the owner's phone, or sent by
+ * the agent through WAHA). Becomes { type: 'own_message' } - stored, never answered.
+ * The other side of the chat is `to` (some engines put it in `from` or only in the id).
+ */
+function ownMessage(sessionName, payload, me) {
+  const myNumber = normalizeNumber(me?.id || '');
+  const candidates = [payload.to, payload.from, chatIdFromMessageId(payload.id)].map((x) => String(x || '')).filter(Boolean);
+  const chat = candidates.find((c) => /@(c\.us|s\.whatsapp\.net|lid)$/.test(c) && (!myNumber || normalizeNumber(c) !== myNumber));
+  if (!chat) {
+    const other = candidates.find((c) => c.includes('@'));
+    return { type: 'ignored', reason: `own message, not in a one-to-one chat (${other ? other.split('@')[1] : 'unknown'})` };
+  }
+  const isLid = /@lid$/.test(chat);
+  const mediaType = mediaKind(payload);
+  return {
+    type: 'own_message',
+    sessionName,
+    message: {
+      waMessageId: payload.id || null,
+      lid: isLid ? chat : null,
+      contactNumber: isLid ? null : normalizeNumber(chat),
+      text: payload.body || (mediaType ? MEDIA_LABELS[mediaType] : ''),
+      mediaType,
+      // WAHA: "api" = sent through WAHA's API (CodeCraft), "app" = typed in the WhatsApp app.
+      origin: payload.source || null,
+      timestamp: payload.timestamp ? new Date(payload.timestamp * 1000).toISOString() : new Date().toISOString(),
+    },
+  };
+}
+
+/**
+ * Past messages of one chat, from WAHA's own copy (GET /api/{session}/chats/{chatId}/messages).
+ * Pages through up to `maxPages` x `pageSize` messages so an old opening message is found.
+ * Returns [{ waMessageId, fromMe, text, timestamp (ISO), origin }], oldest first. Throws a WahaError.
+ */
+async function fetchChatMessages(sessionName, contactNumber, { pageSize = 100, maxPages = 5 } = {}) {
+  const chatId = toChatId(contactNumber);
+  const out = [];
+  for (let page = 0; page < maxPages; page++) {
+    const qs = new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize), downloadMedia: 'false' });
+    const rows = await call('GET', `/api/${encodeURIComponent(sessionName)}/chats/${encodeURIComponent(chatId)}/messages?${qs}`, { allow404: true });
+    if (!Array.isArray(rows) || rows.length === 0) break;
+    for (const r of rows) {
+      if (!r?.id) continue;
+      const kind = mediaKind(r);
+      out.push({
+        waMessageId: typeof r.id === 'object' ? r.id._serialized || r.id.id : r.id,
+        fromMe: !!r.fromMe,
+        text: r.body || (kind ? MEDIA_LABELS[kind] : ''),
+        timestamp: new Date((Number(r.timestamp) || 0) * 1000).toISOString(),
+        origin: r.source || null,
+      });
+    }
+    if (rows.length < pageSize) break;
+  }
+  return out.sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0));
+}
+
 module.exports = {
   name, isConfigured, startSession, getQR, requestPairingCode, getStatus, sendMessage, sendImage, downloadMedia, sendTyping, disconnect,
   handleIncomingWebhook, verifySignature, inspectSignature, staleWebhooks, secretFingerprint, resolveLid, mediaKind,
+  fetchChatMessages, chatIdFromMessageId, WEBHOOK_EVENTS,
   FINGERPRINT_HEADER, WahaError,
 };

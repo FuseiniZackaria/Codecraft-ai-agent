@@ -82,6 +82,25 @@ async function assertSendAllowed({ provider, sessionName, contactNumber, workspa
   return ws;
 }
 
+// ---- Telling the owner's typing apart from CodeCraft's own sends ----
+// WAHA echoes every message the account sends (as a "fromMe" event), including the
+// ones CodeCraft sent itself. The echo can arrive before the send call has even
+// returned the message id, so: ids are remembered the moment WAHA returns them
+// (before the database save), and while a send to that chat is still in flight, an
+// unknown echo waits for it to finish before it can be called "typed by the owner".
+const SENT_ID_LIMIT = 2000;
+const sentIds = new Set(); // bare WAHA ids CodeCraft sent (recent, this process)
+const inFlight = new Map(); // session|contact -> sends in progress
+const ownEcho = { waitMs: 15000, pollMs: 250 }; // overridable in tests
+
+function rememberSentId(id) {
+  const bare = store.bareWaId(id);
+  if (!bare) return;
+  sentIds.add(bare);
+  if (sentIds.size > SENT_ID_LIMIT) sentIds.delete(sentIds.values().next().value);
+}
+const chatKey = (sessionName, contactNumber) => `${sessionName}|${contactNumber}`;
+
 /**
  * Send one message and record it. With `typing`, shows "typing..." and waits a
  * random 2-6 seconds first, so a reply doesn't land the instant a message arrives.
@@ -101,35 +120,47 @@ async function sendAndRecord({ sessionName, to, text, userId = null, workspaceId
   // people who messaged first; Meta numbers follow Meta's 24-hour rule.
   workspaceId = await assertSendAllowed({ provider, sessionName, contactNumber, workspaceId, source, template });
 
-  if (typing) {
-    await provider.sendTyping(sessionName, contactNumber, true);
-    await timing.sleep(randomBetween(2000, 6000));
-    await provider.sendTyping(sessionName, contactNumber, false);
-  }
-
-  let result;
+  const key = chatKey(sessionName, contactNumber);
+  inFlight.set(key, (inFlight.get(key) || 0) + 1);
   try {
-    if (template) {
-      if (typeof provider.sendTemplate !== 'function') throw new Error('Templates are only for Meta WhatsApp numbers.');
-      result = await provider.sendTemplate(sessionName, contactNumber, template);
-    } else if (image) {
-      if (typeof provider.sendImage !== 'function') throw new Error(`${provider.name} can't send photos`);
-      result = await provider.sendImage(sessionName, contactNumber, image, text || '');
-    } else {
-      result = await provider.sendMessage(sessionName, contactNumber, text, { linkPreview });
+    if (typing) {
+      await provider.sendTyping(sessionName, contactNumber, true);
+      await timing.sleep(randomBetween(2000, 6000));
+      await provider.sendTyping(sessionName, contactNumber, false);
     }
-  } catch (err) {
-    console.warn(`[whatsapp] send failed (${provider.name}/${sessionName} -> ${contactNumber}, ${source}): ${err.message}`);
-    await activityLog.record('WhatsApp', 'send_failed', contactNumber, { session: sessionName, source, error: err.message, workspaceId }).catch(() => {});
-    throw err;
-  }
 
-  await store.saveMessage({
-    provider: provider.name, sessionName, userId, workspaceId, direction: 'out',
-    contactNumber,
-    text: template ? (text || `[template: ${template.name}]`) : image ? `[photo] ${text || ''}`.trim() : text,
-    waMessageId: result.id, source,
-  }).catch((err) => console.warn(`[whatsapp] sent but not saved: ${err.message}`));
+    let result;
+    try {
+      if (template) {
+        if (typeof provider.sendTemplate !== 'function') throw new Error('Templates are only for Meta WhatsApp numbers.');
+        result = await provider.sendTemplate(sessionName, contactNumber, template);
+      } else if (image) {
+        if (typeof provider.sendImage !== 'function') throw new Error(`${provider.name} can't send photos`);
+        result = await provider.sendImage(sessionName, contactNumber, image, text || '');
+      } else {
+        result = await provider.sendMessage(sessionName, contactNumber, text, { linkPreview });
+      }
+    } catch (err) {
+      console.warn(`[whatsapp] send failed (${provider.name}/${sessionName} -> ${contactNumber}, ${source}): ${err.message}`);
+      await activityLog.record('WhatsApp', 'send_failed', contactNumber, { session: sessionName, source, error: err.message, workspaceId }).catch(() => {});
+      throw err;
+    }
+    rememberSentId(result?.id); // before the save, so an early echo is recognised as ours
+
+    await store.saveMessage({
+      provider: provider.name, sessionName, userId, workspaceId, direction: 'out',
+      contactNumber,
+      text: template ? (text || `[template: ${template.name}]`) : image ? `[photo] ${text || ''}`.trim() : text,
+      waMessageId: result.id, source,
+    }).catch((err) => console.warn(`[whatsapp] sent but not saved: ${err.message}`));
+    return await afterSend({ result, sessionName, contactNumber, workspaceId, text, source, provider });
+  } finally {
+    const left = (inFlight.get(key) || 1) - 1;
+    if (left > 0) inFlight.set(key, left); else inFlight.delete(key);
+  }
+}
+
+async function afterSend({ result, sessionName, contactNumber, workspaceId, text, source, provider }) {
   // Leads: when we last wrote to them (and a price sent = "Quote sent").
   if (workspaceId && !['owner_alert', 'optout_notice'].includes(source)) {
     await require('../leads').recordOutbound({ workspaceId, contactNumber, text, source });
@@ -235,6 +266,16 @@ async function handleIncomingMessage({ providerName, sessionName, userId = null,
       });
     }
 
+    // Human takeover: the owner typed in this chat recently - the agent stays out of it
+    // (no reply, no draft, no alert). The customer's message is already saved above.
+    const activeAgo = await ownerActiveMinutes(sessionName, message.contactNumber);
+    if (activeAgo !== null) {
+      const note = `Skipped reply: owner active in this chat ${activeAgo} minutes ago`;
+      await activityLog.record('WhatsApp Agent', 'reply_skipped_owner_active', message.contactNumber, { session: sessionName, note, rule: 'takeover', workspaceId }).catch(() => {});
+      console.log(`[whatsapp] ${message.contactNumber}: ${note}`);
+      return { handled: true, routed: false, reason: 'owner active', rule: 'takeover', ownerActiveMinutesAgo: activeAgo };
+    }
+
     // Photos (with or without a caption) go to Ian, who looks at them. Voice notes,
     // stickers, videos and files still get no reply - the owner is alerted instead.
     const isPhoto = message.mediaType === 'image' && !!message.mediaUrl && providerName === 'waha';
@@ -285,6 +326,11 @@ async function handleIncomingMessage({ providerName, sessionName, userId = null,
       // The reply goes out from the same number (a client's own Meta number too).
       session: providerName === 'waha' || String(sessionName || '').startsWith('meta_') ? sessionName : null,
       userId,
+      // For the conversation history: which message is being answered, who sent it and when.
+      waMessageId: message.waMessageId || null,
+      contactName: message.contactName || null,
+      receivedAt: message.timestamp || null,
+      canFetchHistory: providerName === 'waha',
     });
     if (image && reply?.imageUnreadable && mediaOnly) return alertOwnerAboutMedia({ sessionName, workspaceId, message });
     // reply: what the agent decided (sent / held and why) - for logs and tests.
@@ -293,6 +339,61 @@ async function handleIncomingMessage({ providerName, sessionName, userId = null,
     console.error(`[whatsapp] incoming message from ${message?.contactNumber} not processed: ${err.message}`);
     return { handled: false, error: err.message };
   }
+}
+
+/**
+ * Who sent a "fromMe" message: 'agent' (CodeCraft sent it - already saved by
+ * sendAndRecord) or 'owner' (typed on the owner's phone). Ids CodeCraft sent are
+ * known from memory or the database; an unknown id waits while a send to the
+ * same chat is still in flight (the echo can beat the send's own answer).
+ */
+async function classifyOwnMessage({ sessionName, contactNumber, waMessageId }) {
+  const bare = store.bareWaId(waMessageId);
+  const deadline = Date.now() + ownEcho.waitMs;
+  for (;;) {
+    if (bare && sentIds.has(bare)) return { label: 'agent', saved: await store.findMessageByWaId(sessionName, waMessageId).catch(() => null) };
+    const saved = waMessageId ? await store.findMessageByWaId(sessionName, waMessageId).catch(() => null) : null;
+    if (saved) return { label: saved.source === 'owner_phone' ? 'owner' : 'agent', saved };
+    if (!inFlight.get(chatKey(sessionName, contactNumber)) || Date.now() >= deadline) return { label: 'owner', saved: null };
+    await new Promise((r) => setTimeout(r, ownEcho.pollMs));
+  }
+}
+
+/**
+ * A message sent FROM the linked WhatsApp account. Typed by the owner on their
+ * phone: saved to the chat history as "owner_phone" (the takeover and long-gap
+ * rules read it). Sent by CodeCraft itself: already saved, nothing to do.
+ * NEVER replies - so there can't be a loop. Never throws.
+ */
+async function handleOwnMessage({ providerName = 'waha', sessionName, userId = null, workspaceId = null, message }) {
+  try {
+    const { label, saved } = await classifyOwnMessage({ sessionName, contactNumber: message.contactNumber, waMessageId: message.waMessageId });
+    // Already saved when it was sent (or a repeat delivery): its saved source says who wrote it.
+    if (saved) return { handled: true, stored: false, label: store.OWNER_TYPED_SOURCES.includes(saved.source) ? 'Owner' : 'Agent', reason: 'already saved' };
+    if (label === 'agent') return { handled: true, stored: false, label: 'Agent' };
+    // Sent through WAHA's API but not by CodeCraft (another tool): not the owner typing.
+    const source = message.origin === 'api' ? 'api_other' : 'owner_phone';
+    const { isNew } = await store.saveMessage({
+      provider: providerName, sessionName, userId, workspaceId, direction: 'out',
+      contactNumber: message.contactNumber, text: message.text || '', waMessageId: message.waMessageId,
+      timestamp: message.timestamp, source,
+    });
+    if (isNew) console.log(`[whatsapp] ${source === 'owner_phone' ? 'owner typed' : 'another API tool sent'} a message to ${message.contactNumber} on ${sessionName} - saved, not answered`);
+    return { handled: true, stored: isNew, label: source === 'owner_phone' ? 'Owner' : 'Agent' };
+  } catch (err) {
+    console.error(`[whatsapp] own message to ${message?.contactNumber} not saved: ${err.message}`);
+    return { handled: false, error: err.message };
+  }
+}
+
+/** Minutes since the owner last typed in this chat when it is inside the takeover window, else null. */
+async function ownerActiveMinutes(sessionName, contactNumber, now = Date.now()) {
+  const minutes = Number(config.whatsapp.takeoverMinutes) || 0;
+  if (!minutes || !sessionName) return null;
+  const last = await store.lastOwnerTypedAt(sessionName, contactNumber).catch(() => null);
+  if (!last) return null;
+  const ago = (now - new Date(last).getTime()) / 60000;
+  return ago >= 0 && ago < minutes ? Math.max(0, Math.round(ago)) : null;
 }
 
 /**
@@ -346,6 +447,7 @@ async function handleSessionStatus({ sessionName, status, phoneNumber, pushName 
 
 module.exports = {
   sendAndRecord, handleIncomingMessage, handleSessionStatus, randomBetween, assertSendAllowed, isOwnerNumber, SendNotAllowedError,
+  handleOwnMessage, classifyOwnMessage, ownerActiveMinutes, ownEcho, _sentIds: sentIds, _inFlight: inFlight,
   _lostAlertedAt: lostAlertedAt,
   STOP_WORDS, START_WORDS, STOP_NOTICE, START_NOTICE, OptedOutError, timing, _lastMediaAlert: lastMediaAlert, _lastRateLimitAlert: lastRateLimitAlert,
 };

@@ -112,4 +112,5 @@ module.exports = [
   'tests/usage-caps.test.js',
   'tests/claude-skill-install.test.js',
   'tests/computer-helper.test.js',
+  'tests/whatsapp-owner-context.test.js',
 ];

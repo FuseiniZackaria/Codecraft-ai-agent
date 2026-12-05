@@ -14,6 +14,11 @@ const imageUnderstanding = require('../../core/whatsapp/imageUnderstanding');
 const linkReader = require('../../core/whatsapp/linkReader');
 const replyPolicy = require('../../core/whatsapp/replyPolicy');
 const clientSettings = require('../../core/whatsapp/clientSettings');
+const conversation = require('../../core/whatsapp/conversation');
+
+// How the reply to each customer message was decided (logged with every reply / held draft).
+const RULES = { normal: 'normal reply', takeover: 'takeover', longGap: 'long-gap hold', failSafe: 'fail-safe hold' };
+const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * WhatsAppAgent - triggered by the webhook receiver on each incoming customer
@@ -80,7 +85,7 @@ class WhatsAppAgent extends BaseAgent {
   }
 
   /** Draft Ian's reply. Returns { reply, hold, reason } (reply already cleaned up). */
-  async draftReply({ body, history, workspaceId, v, profile, now = new Date(), photoTerms = [], paymentPhoto = false, client = null }) {
+  async draftReply({ body, history, workspaceId, v, profile, now = new Date(), photoTerms = [], paymentPhoto = false, client = null, convo = null }) {
     // Business profile + the Q&A, documents and products that match this message.
     const previousIn = [...history].reverse().find((m) => m.direction === 'in');
     const previous = previousIn ? msgText(previousIn) : '';
@@ -96,6 +101,18 @@ class WhatsAppAgent extends BaseAgent {
     const lastOut = [...history].reverse().find((m) => m.direction === 'out');
     const midConversation = !!(lastOut && now - new Date(lastOut.sent_at) < GREETING_GAP_MS);
     const firstContact = !history.some((m) => m.direction === 'in');
+    // The owner has personally written in this chat (often first, from their own phone).
+    const ownerInvolved = !!convo?.ownerInvolved;
+    const ownerLines = ownerInvolved
+      ? [
+        convo.initiatedBy === 'owner'
+          ? 'The business owner reached out to this person FIRST, personally. Their messages are labelled "Owner" below - that is exactly what the owner already told them.'
+          : 'The business owner has personally written in this chat too. Their messages are labelled "Owner" below.',
+        'Continue the conversation naturally from where the owner left off, using what the owner already told them.',
+        "Don't ask for anything the owner's messages already contain or that was already answered (e.g. what their business does), and don't introduce the business or yourself from scratch as if you'd never spoken.",
+        'Answer what the customer actually asked in their latest message.',
+      ]
+      : [];
 
     const situation = [
       `It is ${time.clock} where the business is (${client?.place || process.env.WA_PLACE || 'Ghana'}) - ${time.partOfDay}.`,
@@ -104,17 +121,24 @@ class WhatsAppAgent extends BaseAgent {
       midConversation
         ? "You're in the middle of a conversation: don't greet again, just answer."
         : `This starts a conversation: begin with "${time.greeting}".`,
-      firstContact
-        ? `This is the first time they have ever messaged ${profile?.business_name || 'the business'}.`
-        : 'They have messaged before (not a first-time contact).',
+      ownerInvolved
+        ? 'This is NOT a first contact: the owner has already been talking with them.'
+        : firstContact
+          ? `This is the first time they have ever messaged ${profile?.business_name || 'the business'}.`
+          : 'They have messaged before (not a first-time contact).',
+      ...ownerLines,
       // A greeting must not be held because of an older question in the transcript.
       // Lead capture: learned naturally, never like a form.
-      'Over the conversation, get to know them naturally: their name, type of business, what they need, budget or timeline, and where they are. Ask at most ONE of these per reply, only when it fits what they said, never a list of questions, and never something they already told you. Answering them always comes first.',
+      `Over the conversation, get to know them naturally: their name, type of business, what they need, budget or timeline, and where they are. Ask at most ONE of these per reply, only when it fits what they said, never a list of questions, and never something they already told you${ownerInvolved ? ' or that the owner already covered' : ''}. Answering them always comes first.`,
       "Decide \"hold\" from the customer's LATEST message only. If it is just a greeting, thanks or small talk, reply to it normally (hold = false), even if an earlier question is still waiting.",
     ];
-    const transcript = history.length
-      ? `Conversation so far:\n${history.slice(-10).map((m) => `${m.direction === 'in' ? 'Customer' : v.agentName}: ${msgText(m)}`).join('\n')}\n\n`
-      : '';
+    // The labelled conversation (Owner / agent / Customer, with times), plus the owner's
+    // opening message(s) word for word when they are older than the window.
+    const transcript = convo
+      ? conversation.transcript(convo, v.agentName)
+      : history.length
+        ? `Conversation so far:\n${history.slice(-10).map((m) => `${m.direction === 'in' ? 'Customer' : v.agentName}: ${msgText(m)}`).join('\n')}\n\n`
+        : '';
 
     const result = await selectProvider({}).complete({
       maxTokens: 800,
@@ -193,15 +217,59 @@ class WhatsAppAgent extends BaseAgent {
    * @param {string} [msg.userId] - admin who owns the session (for conversation history)
    * @returns {Promise<{draft: string, held: boolean, reason: string, autoSent: boolean, holdSent: boolean, approvalTaskId: string}>}
    */
-  async handleIncomingMessage({ from, body: rawBody = '', image = null, workspaceId: wsFromWebhook, session = null, userId = null, now = new Date() }) {
+  async handleIncomingMessage({
+    from, body: rawBody = '', image = null, workspaceId: wsFromWebhook, session = null, userId = null, now = new Date(),
+    waMessageId = null, contactName = null, receivedAt = null, canFetchHistory = false,
+  }) {
     const workspaceId = wsFromWebhook || null;
+
+    // The whole conversation first - including what the owner typed on their own phone -
+    // so Ian never answers as if this were the first message.
+    const convo = await conversation.load({
+      sessionName: session, contactNumber: from, excludeWaId: waMessageId, excludeBody: rawBody || '[image]', now,
+      canFetch: canFetchHistory && !!session, userId, workspaceId,
+    }).catch((err) => ({ history: [], opening: null, initiatedBy: 'unknown', ownerInvolved: false, loaded: 0, origin: 'none', openingOutsideWindow: false, lastOwnerAt: null, lastOwnerTypedAt: null, error: `couldn't load the earlier messages (${err.message})` }));
+    const history = convo.history;
+    const incomingAt = receivedAt ? new Date(receivedAt) : now;
+    // What decided this reply - logged with it (never the message text).
+    const context = (rule) => ({
+      initiatedBy: convo.initiatedBy, messagesLoaded: convo.loaded, historySource: convo.origin,
+      openingAddedFromOutsideWindow: !!convo.openingOutsideWindow, rule,
+    });
+
+    // (a) Human takeover: the owner typed in this chat recently - say nothing, draft nothing.
+    const takeoverMin = Number(config.whatsapp.takeoverMinutes) || 0;
+    if (takeoverMin && convo.lastOwnerTypedAt) {
+      const ago = (now.getTime() - new Date(convo.lastOwnerTypedAt).getTime()) / 60000;
+      if (ago >= 0 && ago < takeoverMin) {
+        const note = `Skipped reply: owner active in this chat ${Math.round(ago)} minutes ago`;
+        await activityLog.record(this.role, 'reply_skipped_owner_active', from, { note, ...context(RULES.takeover), workspaceId }).catch(() => {});
+        return { draft: '', held: false, skipped: true, reason: note, autoSent: false, holdSent: false, approvalTaskId: null, context: context(RULES.takeover) };
+      }
+    }
+
+    // (b) Long gap: the owner started this chat and the customer answers long after the
+    //     owner's last message - draft, but hold it for the owner.
+    // (c) Fail-safe: the earlier messages couldn't be read and the owner may have started
+    //     the chat - never guess; hold the draft.
+    let forcedHold = null;
+    const gapHours = Number(config.whatsapp.holdAfterGapHours) || 0;
+    const gapMs = convo.lastOwnerAt ? incomingAt.getTime() - new Date(convo.lastOwnerAt).getTime() : 0;
+    if (convo.initiatedBy === 'owner' && gapHours && convo.lastOwnerAt && gapMs > gapHours * HOUR_MS) {
+      const hours = Math.round(gapMs / HOUR_MS);
+      forcedHold = { rule: RULES.longGap, reason: `Client ${contactName || from} replied after ${hours} hours. Draft ready for your approval.` };
+    } else if (convo.error && (convo.ownerInvolved || convo.initiatedBy === 'unknown')) {
+      forcedHold = { rule: RULES.failSafe, reason: `${convo.error.split(' (')[0]} - the draft was held instead of sent` };
+    } else if (convo.initiatedBy === 'owner' && history.length === 0 && !convo.opening) {
+      forcedHold = { rule: RULES.failSafe, reason: "couldn't load the earlier messages - the draft was held instead of sent" };
+    }
+
     const profile = workspaceId ? await businessProfile.getProfile(workspaceId).catch(() => null) : null;
     // This workspace's instructions, examples and hold reply (falls back to whatsapp-voice.md).
     const v = await agentSettings.forAgent(workspaceId, profile);
     v.hold = v.holdReply;
     // This business's own WhatsApp settings: auto-reply, daily limit, town, language.
     const client = await clientSettings.get(workspaceId);
-    const history = await this.recentHistory({ session, from, body: rawBody || '[image]' });
 
     // A photo: look at it first, then answer as if they'd described it.
     let seen = null;
@@ -215,7 +283,7 @@ class WhatsAppAgent extends BaseAgent {
       }
     }
     const body = seen ? imageUnderstanding.asMessageText(seen, rawBody) : rawBody;
-    const photoOpts = { client, ...(seen ? { photoTerms: seen.searchTerms, paymentPhoto: seen.payment } : {}) };
+    const photoOpts = { client, convo, ...(seen ? { photoTerms: seen.searchTerms, paymentPhoto: seen.payment } : {}) };
 
     // The AI service can be overloaded (Gemini 503 / timeouts). Try once more after a
     // short wait; if it's still down, the client must not be left in silence - the
@@ -240,14 +308,14 @@ class WhatsAppAgent extends BaseAgent {
       }
     }
     const { reply: draft, hold, reason: holdReason, kind } = drafted;
-    let held = hold;
+    let held = hold || !!forcedHold;
 
     // Leads page: what Ian learned, the status, and a hot-lead alert (once a day).
     if (workspaceId && session) {
       await require('../../core/leads').applyFromAgent({ workspaceId, contactNumber: from, info: drafted.lead, incoming: body })
         .catch((err) => console.warn(`[WhatsAppAgent] lead update failed: ${err.message}`));
     }
-    let reason = holdReason;
+    let reason = forcedHold ? forcedHold.reason : holdReason;
 
     const autoReplyOn = session ? client.auto_reply : config.autoReply.whatsapp.enabled;
     if (autoReplyOn && !held) {
@@ -263,13 +331,19 @@ class WhatsAppAgent extends BaseAgent {
       }
     }
 
-    const result = { seen, draft, held: held || !autoReplyOn, reason: autoReplyOn ? reason : 'auto-reply is off', autoSent: false, holdSent: false, approvalTaskId: null };
+    const result = {
+      seen, draft, held: held || !autoReplyOn,
+      // A long-gap / fail-safe hold says why even when auto-reply is off.
+      reason: forcedHold ? forcedHold.reason : autoReplyOn ? reason : 'auto-reply is off',
+      autoSent: false, holdSent: false, approvalTaskId: null,
+      context: context(forcedHold ? forcedHold.rule : RULES.normal),
+    };
 
     if (autoReplyOn && !held) {
       const sent = await this.send({ from, text: draft, session, workspaceId, label: 'Reply' });
       result.approvalTaskId = sent.taskId;
       result.autoSent = sent.sent;
-      await activityLog.record(this.role, 'auto_reply_sent', from, { approvalTaskId: sent.taskId, reason, workspaceId });
+      await activityLog.record(this.role, 'auto_reply_sent', from, { approvalTaskId: sent.taskId, reason, ...result.context, workspaceId });
       if (sent.sent) {
         // Product photos the reply refers to (the reply itself went out first).
         if (drafted.photos?.length) result.photos = await this.sendPhotos({ from, session, workspaceId, photos: drafted.photos });
@@ -284,13 +358,19 @@ class WhatsAppAgent extends BaseAgent {
 
     // Held (or auto-reply off): Ian's suggested answer waits for approval.
     const approvalTask = await this.createApprovalTask({
-      instruction: `Reply on WhatsApp to ${from}`,
+      instruction: forcedHold
+        ? `Reply on WhatsApp to ${contactName ? `${contactName} (${from})` : from} - held: ${forcedHold.reason}`
+        : `Reply on WhatsApp to ${from}`,
       tool: TOOL,
-      payload: session ? { to: from, body: draft, session } : { to: from, body: draft },
+      payload: {
+        ...(session ? { to: from, body: draft, session } : { to: from, body: draft }),
+        // Shown with the task so the owner sees what they're answering (not sent).
+        ...(forcedHold ? { customerMessage: body, heldBecause: forcedHold.rule } : {}),
+      },
       workspaceId,
     });
     result.approvalTaskId = approvalTask.id;
-    await activityLog.record(this.role, 'auto_reply_blocked', from, { approvalTaskId: approvalTask.id, reason: result.reason, workspaceId });
+    await activityLog.record(this.role, 'auto_reply_blocked', from, { approvalTaskId: approvalTask.id, reason: result.reason, ...result.context, workspaceId });
 
     // The customer is NOT told "let me check with the team": Ian says nothing, and the
     // owner replies themselves or approves Ian's suggestion (owner's rule, 2026-11-06).

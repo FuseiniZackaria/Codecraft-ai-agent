@@ -233,6 +233,62 @@ async function listSessionMessages(sessionName, contactNumber, limit = 12) {
   return (data || []).reverse();
 }
 
+/**
+ * The short message id inside a WAHA id. WAHA writes ids as
+ * "{true|false}_{chatId}_{id}" in webhooks but may return the bare id (or the
+ * full one) from a send, so ids are compared by this last part.
+ */
+function bareWaId(id) {
+  const s = String(id || '').trim();
+  return s ? s.split('_').pop() : '';
+}
+
+// Messages the owner personally typed: on their phone (WAHA "fromMe") or in the CodeCraft Inbox.
+const OWNER_TYPED_SOURCES = ['owner_phone', 'manual'];
+
+/** A saved message of this number with this WAHA id (full or bare form), or null. */
+async function findMessageByWaId(sessionName, waId) {
+  const bare = bareWaId(waId);
+  if (!bare) return null;
+  if (!db()) return mem.messages.find((m) => m.session_name === sessionName && m.wa_message_id && bareWaId(m.wa_message_id) === bare) || null;
+  const exact = await db().from('whatsapp_chat_messages').select('*').eq('session_name', sessionName)
+    .in('wa_message_id', [...new Set([String(waId), bare])]).limit(1);
+  check(exact.error, 'findMessageByWaId');
+  if (exact.data?.length) return exact.data[0];
+  const suffix = await db().from('whatsapp_chat_messages').select('*').eq('session_name', sessionName)
+    .like('wa_message_id', `%${bare}`).limit(5);
+  check(suffix.error, 'findMessageByWaId');
+  return (suffix.data || []).find((m) => bareWaId(m.wa_message_id) === bare) || null;
+}
+
+/** The first messages of one number's chat with one contact (oldest first) - where the opening message is. */
+async function firstSessionMessages(sessionName, contactNumber, limit = 20) {
+  if (!sessionName) return [];
+  if (!db()) {
+    return mem.messages.filter((m) => m.session_name === sessionName && m.contact_number === contactNumber)
+      .sort((a, b) => (a.sent_at < b.sent_at ? -1 : 1)).slice(0, limit);
+  }
+  const { data, error } = await db().from('whatsapp_chat_messages').select('*')
+    .eq('session_name', sessionName).eq('contact_number', contactNumber).order('sent_at', { ascending: true }).limit(limit);
+  check(error, 'firstSessionMessages');
+  return data || [];
+}
+
+/** When the owner last personally typed in this chat (ISO), or null. The agent's own messages never count. */
+async function lastOwnerTypedAt(sessionName, contactNumber) {
+  if (!sessionName) return null;
+  if (!db()) {
+    const times = mem.messages.filter((m) => m.session_name === sessionName && m.contact_number === contactNumber
+      && m.direction === 'out' && OWNER_TYPED_SOURCES.includes(m.source)).map((m) => m.sent_at).sort();
+    return times[times.length - 1] || null;
+  }
+  const { data, error } = await db().from('whatsapp_chat_messages').select('sent_at')
+    .eq('session_name', sessionName).eq('contact_number', contactNumber).eq('direction', 'out').in('source', OWNER_TYPED_SOURCES)
+    .order('sent_at', { ascending: false }).limit(1).maybeSingle();
+  check(error, 'lastOwnerTypedAt');
+  return data?.sent_at || null;
+}
+
 /** Messages this number sent today, optionally only some sources (e.g. ['auto_reply']). */
 async function countSentBySessionToday(sessionName, sources = null) {
   const since = startOfToday();
@@ -450,6 +506,7 @@ function _resetMemory() {
 module.exports = {
   getSessionByUser, getSessionByName, upsertSession, updateSession, listWorkingSessions, getSessionForWorkspace, listSessions,
   saveMessage, listConversations, listMessages, getMessage, listSessionMessages,
+  bareWaId, findMessageByWaId, firstSessionMessages, lastOwnerTypedAt, OWNER_TYPED_SOURCES,
   countSentBySessionToday, countReceivedToday, lastInboundAt,
   addConsent, hasConsent, countConsent,
   isOptedOut, addOptOut, removeOptOut, hasMessagedFirst, countSentToContact,
