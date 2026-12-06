@@ -126,7 +126,7 @@ function InstallConsole({ skillId, installPromise, onClose }) {
         </div>
       )}
       {lines.map((e) => (
-        <div key={e.id} className="flex items-center gap-2 py-0.5">
+        <div key={e.id} className="flex items-start gap-2 py-0.5 min-w-0">
           {e.action === 'install.completed' ? (
             <CheckCircle2 size={12} className="text-[var(--color-success)] shrink-0" />
           ) : e.action === 'install.failed' ? (
@@ -134,14 +134,14 @@ function InstallConsole({ skillId, installPromise, onClose }) {
           ) : (
             <Loader2 size={12} className="text-[var(--color-accent)] shrink-0" />
           )}
-          <span className="text-[var(--color-text-muted)]">{e.action}</span>
-          {e.metadata?.error && <span className="text-[var(--color-danger)]">{e.metadata.error}</span>}
+          <span className="text-[var(--color-text-muted)] break-all">{e.action}</span>
+          {e.metadata?.error && <span className="text-[var(--color-danger)] min-w-0 break-words">{e.metadata.error}</span>}
         </div>
       ))}
       {failed && errorMsg && !lines.some((l) => l.action === 'install.failed') && (
-        <div className="flex items-center gap-2 py-0.5">
+        <div className="flex items-start gap-2 py-0.5 min-w-0">
           <XCircle size={12} className="text-[var(--color-danger)] shrink-0" />
-          <span className="text-[var(--color-danger)]">{errorMsg}</span>
+          <span className="text-[var(--color-danger)] min-w-0 break-words">{errorMsg}</span>
         </div>
       )}
       {(done || failed) && (
@@ -175,10 +175,10 @@ function InstalledSkillRow({ skill, onChanged }) {
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--color-border)] last:border-0">
+    <div className="flex items-start sm:items-center justify-between gap-3 px-4 py-3 border-b border-[var(--color-border)] last:border-0">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium truncate">{skill.name}</span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+          <span className="text-sm font-medium break-words min-w-0">{skill.name}</span>
           <span className="text-[10px] font-[var(--font-mono)] text-[var(--color-text-muted)]">v{skill.version}</span>
           <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${skill.status === 'enabled' ? 'text-[var(--color-success)] border-[var(--color-success)]/30 bg-[var(--color-success)]/10' : 'text-[var(--color-text-muted)] border-[var(--color-border)]'}`}>
             {skill.status}
@@ -304,12 +304,12 @@ export default function Skills() {
       {tab === 'marketplace' && (
         <div className="space-y-4">
           <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-2.5 text-[var(--color-text-muted)]" />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search the registry…"
-              className="w-full pl-8 pr-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-sm outline-none focus:border-[var(--color-accent)]/50"
+              className="w-full pl-8 pr-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-base md:text-sm outline-none focus:border-[var(--color-accent)]/50"
             />
           </div>
 
@@ -321,8 +321,8 @@ export default function Skills() {
                 <div key={s.id} className="p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-sm font-medium">{s.name} <span className="text-[10px] font-[var(--font-mono)] text-[var(--color-text-muted)]">v{s.version}</span></div>
-                      <div className="text-xs text-[var(--color-text-muted)]">{s.description}</div>
+                      <div className="text-sm font-medium break-words">{s.name} <span className="text-[10px] font-[var(--font-mono)] text-[var(--color-text-muted)]">v{s.version}</span></div>
+                      <div className="text-xs text-[var(--color-text-muted)] break-words">{s.description}</div>
                     </div>
                     <button
                       onClick={() => startInstall(`registry:${s.id}`)}
@@ -346,11 +346,11 @@ export default function Skills() {
                 value={customSource}
                 onChange={(e) => setCustomSource(e.target.value)}
                 placeholder="github:user/skill  ·  https://.../skill.zip  ·  ./local-skill"
-                className="flex-1 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-[var(--font-mono)] outline-none focus:border-[var(--color-accent)]/50"
+                className="flex-1 min-w-0 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-base md:text-sm font-[var(--font-mono)] outline-none focus:border-[var(--color-accent)]/50"
               />
               <button
                 onClick={() => customSource.trim() && startInstall(customSource.trim())}
-                className="flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110"
+                className="flex items-center gap-1.5 shrink-0 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110"
               >
                 <Download size={14} /> Install
               </button>

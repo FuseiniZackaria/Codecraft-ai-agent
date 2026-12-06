@@ -51,10 +51,10 @@ function PairingCode({ ready }) {
         <input
           type="tel" inputMode="numeric" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
           placeholder="Your WhatsApp number, e.g. 233201234567"
-          className="flex-1 min-w-0 text-sm px-3 py-2 rounded-md bg-[var(--color-bg)] border border-[var(--color-border)]"
+          className="flex-1 min-w-0 text-base md:text-sm px-3 py-2 rounded-md bg-[var(--color-bg)] border border-[var(--color-border)]"
         />
         <button type="submit" disabled={busy || !ready || phone.replace(/\D/g, '').length < 9}
-          className="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
+          className="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
           {busy ? <Loader2 size={13} className="animate-spin" /> : 'Get code'}
         </button>
       </form>
@@ -155,14 +155,14 @@ export default function WhatsAppConnectCard() {
   return (
     <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col gap-3 mb-4">
       <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-md bg-[var(--color-surface-2)] flex items-center justify-center">
+        <div className="w-9 h-9 shrink-0 rounded-md bg-[var(--color-surface-2)] flex items-center justify-center">
           <MessageCircle size={16} className="text-[var(--color-text-muted)]" />
         </div>
-        <div>
-          <div className="font-[var(--font-display)] font-semibold text-sm">{isMeta ? 'WhatsApp (Meta official API)' : isTwilio ? 'WhatsApp (Twilio)' : 'WhatsApp (your phone)'}</div>
+        <div className="min-w-0">
+          <div className="font-[var(--font-display)] font-semibold text-sm break-words">{isMeta ? 'WhatsApp (Meta official API)' : isTwilio ? 'WhatsApp (Twilio)' : 'WhatsApp (your phone)'}</div>
           {badge}
         </div>
-        <span className="ml-auto text-[9px] uppercase tracking-wide text-[var(--color-text-muted)] font-[var(--font-mono)] border border-[var(--color-border)] rounded px-1.5 py-0.5">
+        <span className="ml-auto shrink-0 self-start text-[9px] uppercase tracking-wide text-[var(--color-text-muted)] font-[var(--font-mono)] border border-[var(--color-border)] rounded px-1.5 py-0.5">
           {isMeta ? 'Meta' : isTwilio ? 'Twilio' : 'WAHA'}
         </span>
       </div>
@@ -185,7 +185,7 @@ export default function WhatsAppConnectCard() {
           {isTwilio ? 'Twilio isn’t configured on the server.' : 'The WhatsApp server isn’t set up yet (WAHA_BASE_URL on the backend).'}
         </p>
       )}
-      {status === 'UNREACHABLE' && <p className="text-xs text-[var(--color-warning)]">{session.error}</p>}
+      {status === 'UNREACHABLE' && <p className="text-xs text-[var(--color-warning)] break-words">{session.error}</p>}
       {(status === 'IN_USE' || status === 'USE_META') && <p className="text-xs text-[var(--color-text-muted)]">{session.message}</p>}
       {session?.tier === 'reply_only' && linked && (
         <p className="text-[11px] text-[var(--color-text-muted)]">Reply-only plan: your agent answers people who message you first, and never messages anyone first - this keeps your number safe.</p>
@@ -193,10 +193,10 @@ export default function WhatsAppConnectCard() {
       {status === 'NOT_AVAILABLE' && (
         <p className="text-xs rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] p-2.5 text-[var(--color-text)]">{session.message}</p>
       )}
-      {error && <p className="text-xs text-[var(--color-danger)]">{error}</p>}
+      {error && <p className="text-xs text-[var(--color-danger)] break-words">{error}</p>}
 
       {!isTwilio && session?.configured && !['IN_USE', 'NOT_AVAILABLE', 'USE_META'].includes(status) && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {linked ? (
             <button
               onClick={disconnect}
@@ -224,11 +224,11 @@ export default function WhatsAppConnectCard() {
       )}
 
       {qrOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setQrOpen(false)}>
-          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-xl w-full max-w-sm mx-4 p-5" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-semibold font-[var(--font-display)]">Scan with WhatsApp</h3>
-              <button onClick={() => setQrOpen(false)} className="p-1 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)]"><X size={16} /></button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/50" onClick={() => setQrOpen(false)}>
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-xl w-full max-w-sm max-h-[90dvh] overflow-y-auto p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h3 className="text-base font-semibold font-[var(--font-display)] min-w-0">Scan with WhatsApp</h3>
+              <button onClick={() => setQrOpen(false)} aria-label="Close" className="p-2 -m-1 shrink-0 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)]"><X size={16} /></button>
             </div>
             <ol className="text-xs text-[var(--color-text-muted)] space-y-1 mb-4 list-decimal list-inside">
               <li>Open WhatsApp on your phone.</li>
@@ -237,7 +237,7 @@ export default function WhatsAppConnectCard() {
             </ol>
             <div className="flex items-center justify-center rounded-lg bg-white p-3 min-h-[240px]">
               {session?.qr ? (
-                <img src={session.qr} alt="WhatsApp QR code" className="w-56 h-56" />
+                <img src={session.qr} alt="WhatsApp QR code" className="w-56 max-w-full h-auto aspect-square" />
               ) : session?.status === 'WORKING' ? (
                 <span className="flex items-center gap-2 text-sm text-emerald-600"><CheckCircle2 size={16} /> Linked</span>
               ) : (

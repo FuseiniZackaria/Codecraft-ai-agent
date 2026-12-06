@@ -29,8 +29,9 @@ function CopyButton({ text }) {
     <button
       type="button"
       onClick={() => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-      className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
+      className="p-1.5 shrink-0 rounded text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
       title="Copy"
+      aria-label="Copy"
     >
       {copied ? <CheckCircle2 size={13} className="text-emerald-500" /> : <Copy size={13} />}
     </button>
@@ -137,7 +138,7 @@ function SheetsWizard({ onClose, onConnected }) {
             value={sheet}
             onChange={(e) => setSheet(e.target.value)}
             placeholder="https://docs.google.com/spreadsheets/d/..."
-            className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] text-sm outline-none focus:border-[var(--color-accent)]/50"
+            className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] text-base md:text-sm outline-none focus:border-[var(--color-accent)]/50"
           />
           {error && <ErrorMsg>{error}</ErrorMsg>}
           <button onClick={handleConnect} disabled={busy || !sheet.trim()} className={`${BTN_PRIMARY} w-full`}>
@@ -433,14 +434,14 @@ function TestDialog({ provider, providerLabel, onClose }) {
 
 function Modal({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/50" onClick={onClose}>
       <div
-        className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-xl w-full max-w-md mx-4 p-5"
+        className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-semibold font-[var(--font-display)]">{title}</h3>
-          <button onClick={onClose} className="p-1 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)]"><X size={16} /></button>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <h3 className="text-base font-semibold font-[var(--font-display)] min-w-0 break-words">{title}</h3>
+          <button onClick={onClose} aria-label="Close" className="p-2 -m-1 shrink-0 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)]"><X size={16} /></button>
         </div>
         {children}
       </div>
@@ -469,7 +470,7 @@ function ErrorMsg({ children }) {
 const BTN_PRIMARY = 'px-3 py-2 text-sm bg-[var(--color-accent)] text-black rounded-md hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 font-medium';
 const BTN_SECONDARY = 'px-3 py-2 text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md hover:bg-[var(--color-surface-3)] flex items-center justify-center gap-1.5 disabled:opacity-50';
 const BTN_DANGER = 'px-3 py-2 text-sm border border-[var(--color-danger)]/30 text-[var(--color-danger)] rounded-md hover:bg-[var(--color-danger)]/10 flex items-center justify-center gap-1.5 disabled:opacity-50';
-const INPUT_FIELD = 'px-3 py-2 text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md focus:outline-none focus:border-[var(--color-accent)]';
+const INPUT_FIELD = 'px-3 py-2 text-base md:text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md focus:outline-none focus:border-[var(--color-accent)]';
 
 // ======================== MAIN PAGE ========================
 
@@ -542,14 +543,14 @@ export default function Connections() {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 md:p-6 max-w-4xl mx-auto">
       <div className="flex items-start justify-between gap-3 mb-1">
-        <h1 className="text-2xl font-[var(--font-display)] font-semibold">Connections</h1>
+        <h1 className="text-xl md:text-2xl font-[var(--font-display)] font-semibold min-w-0">Connections</h1>
         <button
           type="button"
           onClick={() => load(true)}
           disabled={refreshing}
-          className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-md border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-accent)] hover:border-[var(--color-accent)]/40 disabled:opacity-50"
+          className="flex items-center gap-1 shrink-0 text-[11px] px-2 py-1 rounded-md border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-accent)] hover:border-[var(--color-accent)]/40 disabled:opacity-50"
         >
           <RefreshCw size={11} className={refreshing ? 'animate-spin' : ''} />
           {refreshing ? 'Checking...' : 'Refresh'}
@@ -564,9 +565,9 @@ export default function Connections() {
         <div className={`mb-4 flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${returnNotice.ok
           ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600'
           : 'border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 text-[var(--color-warning)]'}`}>
-          {returnNotice.ok ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
-          <span>{returnNotice.text}</span>
-          <button onClick={() => setReturnNotice(null)} className="ml-auto opacity-70 hover:opacity-100"><X size={14} /></button>
+          {returnNotice.ok ? <CheckCircle2 size={14} className="shrink-0" /> : <AlertCircle size={14} className="shrink-0" />}
+          <span className="min-w-0 break-words">{returnNotice.text}</span>
+          <button onClick={() => setReturnNotice(null)} aria-label="Dismiss" className="ml-auto p-1 shrink-0 opacity-70 hover:opacity-100"><X size={14} /></button>
         </div>
       )}
 
@@ -580,21 +581,21 @@ export default function Connections() {
           return (
             <div key={p.key} className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-md bg-[var(--color-surface-2)] flex items-center justify-center">
+                <div className="w-9 h-9 shrink-0 rounded-md bg-[var(--color-surface-2)] flex items-center justify-center">
                   <Icon size={16} className="text-[var(--color-text-muted)]" />
                 </div>
-                <div>
-                  <div className="font-[var(--font-display)] font-semibold text-sm">{p.label}</div>
+                <div className="min-w-0">
+                  <div className="font-[var(--font-display)] font-semibold text-sm break-words">{p.label}</div>
                   <StatusBadge status={conn.status} />
                 </div>
-                <span className="ml-auto text-[9px] uppercase tracking-wide text-[var(--color-text-muted)] font-[var(--font-mono)] border border-[var(--color-border)] rounded px-1.5 py-0.5">
+                <span className="ml-auto shrink-0 self-start text-[9px] uppercase tracking-wide text-[var(--color-text-muted)] font-[var(--font-mono)] border border-[var(--color-border)] rounded px-1.5 py-0.5">
                   {p.composio ? 'via Composio' : p.key === 'telegram' ? 'Bot API' : 'Direct'}
                 </span>
               </div>
               <p className="text-xs text-[var(--color-text-muted)] flex-1">{p.desc}</p>
 
               {isConnected && p.composio && (
-                <p className="text-xs text-[var(--color-text-muted)]">
+                <p className="text-xs text-[var(--color-text-muted)] break-words">
                   Account: <strong>{conn.connected_email || (p.key === 'googlesheets' ? 'Google account connected' : 'connected (address unavailable)')}</strong>
                 </p>
               )}
@@ -622,7 +623,7 @@ export default function Connections() {
                 </div>
               )}
 
-              <div className="flex gap-2 mt-auto">
+              <div className="flex flex-wrap gap-2 mt-auto">
                 {!isConnected ? (
                   <button onClick={() => openWizard(p)} className={`${BTN_PRIMARY} text-xs flex-1`}>
                     <Link2 size={13} /> Connect
