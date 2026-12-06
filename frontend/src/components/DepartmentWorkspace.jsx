@@ -7,6 +7,24 @@ import { createResilientEventSource } from '../services/resilientEventSource';
 import { getDepartment } from '../data/departmentConfig';
 import TaskRow from './TaskRow';
 import { handleAssistantUi } from './WhatsAppChatPopup';
+import SalesRunProgress from './SalesRunProgress';
+
+// The Sales page follows a run live; its id is kept in the URL (?run=) and here,
+// so a refresh or coming back later still shows the progress.
+const RUN_KEY = 'cc_sales_run';
+function readStoredRun() {
+  try { return JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); } catch { return null; }
+}
+function storeRun(run) {
+  try {
+    if (run) localStorage.setItem(RUN_KEY, JSON.stringify(run));
+    else localStorage.removeItem(RUN_KEY);
+  } catch { /* storage unavailable */ }
+}
+function newRunId() {
+  try { if (crypto?.randomUUID) return crypto.randomUUID(); } catch { /* older browser */ }
+  return `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export default function DepartmentWorkspace({ departmentKey }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -24,6 +42,25 @@ export default function DepartmentWorkspace({ departmentKey }) {
   const [mismatch, setMismatch] = useState(null);
   const [error, setError] = useState(null);
   const [copied, setCopied] = useState(null);
+  // Live progress (Sales page only): the run being followed.
+  const showsProgress = departmentKey === 'sales';
+  const [progressRun, setProgressRun] = useState(() => {
+    if (departmentKey !== 'sales') return null;
+    const fromUrl = searchParams.get('run');
+    const stored = readStoredRun();
+    if (fromUrl) return { id: fromUrl, goal: stored?.id === fromUrl ? stored.goal : null, agent: stored?.id === fromUrl ? stored.agent : 'auto' };
+    return stored?.id ? stored : null;
+  });
+
+  function followRun(run) {
+    setProgressRun(run);
+    storeRun(run);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (run) next.set('run', run.id); else next.delete('run');
+      return next;
+    }, { replace: true });
+  }
 
   const agents = useStore((s) => s.agents);
   const tasks = useStore((s) => s.tasks);
@@ -44,7 +81,8 @@ export default function DepartmentWorkspace({ departmentKey }) {
     const prefill = searchParams.get('task');
     if (prefill) {
       setInput(prefill);
-      setSearchParams({}, { replace: true });
+      // Remove only ?task= (keep ?run=, the live progress of a Sales run).
+      setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete('task'); return next; }, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -101,9 +139,13 @@ export default function DepartmentWorkspace({ departmentKey }) {
     return goal;
   }
 
-  async function handleSubmit() {
-    const goal = buildGoal();
+  async function handleSubmit(retry = null) {
+    const goal = retry?.goal || buildGoal();
+    const agentChoice = retry?.agent || selectedAgent;
     if (!goal || !connected || busy) return;
+    // Sales page: follow this run live (display only - the run itself is unchanged).
+    const progressRunId = showsProgress ? newRunId() : null;
+    if (progressRunId) followRun({ id: progressRunId, goal, agent: agentChoice });
 
     setBusy(true);
     setMismatch(null);
@@ -116,16 +158,18 @@ export default function DepartmentWorkspace({ departmentKey }) {
       // that specific agent, same as before. "Auto" routes through the
       // Assistant with department scope, so Claude picks which agent in
       // this department handles it (and can ask clarifying questions).
-      if (selectedAgent !== 'auto') {
-        const result = await api.submitDepartmentGoal(goal, departmentKey, selectedAgent);
+      if (agentChoice !== 'auto') {
+        const result = await api.submitDepartmentGoal(goal, departmentKey, agentChoice, { progressRunId });
         if (result._mismatch) {
           setMismatch(result);
+          if (progressRunId) followRun(null); // nothing ran here
           return;
         }
       } else {
         let accumulated = '';
         await api.chatStream(goal, {
           scope: departmentKey,
+          progressRunId,
           onEvent: (event) => {
             if (event.type === 'text_delta') {
               accumulated += event.text;
@@ -236,7 +280,7 @@ export default function DepartmentWorkspace({ departmentKey }) {
           </div>
 
           <button
-            onClick={handleSubmit}
+            onClick={() => handleSubmit()}
             disabled={!input.trim() || !connected || busy}
             className="ml-auto flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[var(--color-accent)] text-black text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 transition shrink-0"
           >
@@ -317,6 +361,16 @@ export default function DepartmentWorkspace({ departmentKey }) {
             <div className="whitespace-pre-wrap text-[var(--color-text)]">{assistantReply}</div>
           )}
         </div>
+      )}
+
+      {showsProgress && progressRun && (
+        <SalesRunProgress
+          key={progressRun.id}
+          runId={progressRun.id}
+          onFinished={() => { refresh(); }}
+          onRetry={progressRun.goal ? () => handleSubmit({ goal: progressRun.goal, agent: progressRun.agent || 'auto' }) : null}
+          onDismiss={() => followRun(null)}
+        />
       )}
 
       {mismatch && (

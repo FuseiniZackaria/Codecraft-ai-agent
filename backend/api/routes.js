@@ -127,7 +127,8 @@ router.get('/chat/history', async (req, res) => {
 // itself is down (both models rate-limited/overloaded) the fallback would hit
 // the same wall, so it's skipped and the reason is shown straight away.
 // The turn is saved after 'done' so the database write never delays the reply.
-router.post('/chat/stream', async (req, res) => {
+// Live progress for the Sales page (X-Progress-Run header): display only, never changes the run.
+router.post('/chat/stream', require('../core/salesProgress').attach, async (req, res) => {
   const timer = startTimer('chat/stream');
   timer.mark('route entry');
   const { message, scope, attachments, voice } = req.body || {};
@@ -321,7 +322,7 @@ router.get('/composio/telegram/status', async (req, res) => {
 });
 
 // Submit a new high-level goal
-router.post('/orchestrator/goal', goalSubmissionLimiter, async (req, res) => {
+router.post('/orchestrator/goal', goalSubmissionLimiter, require('../core/salesProgress').attach, async (req, res) => {
   const { goal, payload, overrideProvider, departmentKey, agentKey } = req.body;
   if (!goal) return res.status(400).json({ error: '"goal" is required' });
 

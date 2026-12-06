@@ -141,6 +141,8 @@ app.get('/api/public-config', (req, res) => {
 });
 
 app.use('/api/dashboard', requireAuth, requireRole('admin', 'client'), briefingDashboardRoutes);
+// Live progress of a Sales run: only the person who started it can read it (core/salesProgress).
+app.use('/api/sales', requireAuth, requireRole('admin', 'client'), require('./api/salesProgressRoutes'));
 app.get('/api/me', requireAuth, async (req, res) => {
   const ownerEmail = process.env.APP_OWNER_EMAIL || config.applicant?.email;
   const payload = {

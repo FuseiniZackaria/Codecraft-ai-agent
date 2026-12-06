@@ -42,9 +42,11 @@ async function request(path, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`;
 
+  // Extra headers (e.g. X-Progress-Run) are added to - never replace - the auth headers.
+  const { headers: extraHeaders, ...fetchOptions } = options;
   let res;
   try {
-    res = await fetch(`${BASE_URL}${path}`, { headers, ...options });
+    res = await fetch(`${BASE_URL}${path}`, { headers: { ...headers, ...(extraHeaders || {}) }, ...fetchOptions });
   } catch (err) {
     // fetch() throws TypeError on connection refused / DNS failure / CORS.
     // Signal "backend unreachable" once; the shell shows one banner with
@@ -149,11 +151,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ goal, payload, overrideProvider }),
     }),
-  submitDepartmentGoal: (goal, departmentKey, agentKey) =>
+  // progressRunId: lets the Sales page follow this run live (GET /sales/runs/:id/events).
+  submitDepartmentGoal: (goal, departmentKey, agentKey, { progressRunId = null } = {}) =>
     request('/orchestrator/goal', {
       method: 'POST',
       body: JSON.stringify({ goal, departmentKey, agentKey }),
+      ...(progressRunId ? { headers: { 'X-Progress-Run': progressRunId } } : {}),
     }),
+  getSalesRunEvents: (runId) => request(`/sales/runs/${encodeURIComponent(runId)}/events`),
   approveTask: (id) => request(`/tasks/${id}/approve`, { method: 'POST' }),
   rejectTask: (id) => request(`/tasks/${id}/reject`, { method: 'POST' }),
   updateTaskPayload: (id, payload) =>
@@ -163,10 +168,11 @@ export const api = {
   markAllTasksRead: () => request('/tasks/mark-all-read', { method: 'POST' }),
   chat: (message, history, attachments) =>
     request('/chat', { method: 'POST', body: JSON.stringify({ message, history, attachments }) }),
-  chatStream: async (message, { scope = null, attachments = [], voice = false, onEvent, signal }) => {
+  chatStream: async (message, { scope = null, attachments = [], voice = false, onEvent, signal, progressRunId = null }) => {
     const { data: { session } } = await supabase.auth.getSession();
     const headers = { 'Content-Type': 'application/json', Accept: 'text/event-stream' };
     if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`;
+    if (progressRunId) headers['X-Progress-Run'] = progressRunId;
 
     const res = await fetch(`${BASE_URL}/chat/stream`, {
       method: 'POST',
