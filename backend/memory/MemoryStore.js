@@ -492,6 +492,49 @@ class MemoryStore {
     if (!this._connections) return [];
     return Array.from(this._connections.values()).filter((c) => c.provider === provider);
   }
+
+  // --- Security events and account locks (core/security, migration 0015) ---
+  async saveSecurityEvent(row) {
+    if (!this.securityEvents) this.securityEvents = [];
+    const saved = { id: this.securityEvents.length + 1, ...row };
+    this.securityEvents.push(saved);
+    if (this.securityEvents.length > 5000) this.securityEvents.shift();
+    return saved;
+  }
+
+  async listSecurityEvents({ type = null, limit = 100 } = {}) {
+    return (this.securityEvents || []).filter((e) => !type || e.type === type)
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, limit);
+  }
+
+  async deleteSecurityEventsBefore(iso) {
+    const before = (this.securityEvents || []).length;
+    this.securityEvents = (this.securityEvents || []).filter((e) => e.created_at >= iso);
+    return before - this.securityEvents.length;
+  }
+
+  async upsertAccountLock(row) {
+    if (!this.accountLocks) this.accountLocks = new Map();
+    this.accountLocks.set(row.email, { cleared_by: null, cleared_at: null, ...row });
+    return this.accountLocks.get(row.email);
+  }
+
+  async clearAccountLock(email, { clearedBy = null } = {}) {
+    const row = this.accountLocks?.get(email);
+    if (!row) return null;
+    Object.assign(row, { cleared_by: clearedBy, cleared_at: new Date().toISOString() });
+    return row;
+  }
+
+  async getAccountLock(email) {
+    return this.accountLocks?.get(email) || null;
+  }
+
+  /** Locks not cleared and not past their end time (locked_until null = until unlocked). */
+  async listActiveAccountLocks() {
+    const now = new Date().toISOString();
+    return [...(this.accountLocks?.values() || [])].filter((r) => !r.cleared_at && (!r.locked_until || r.locked_until > now));
+  }
 }
 
 module.exports = MemoryStore;

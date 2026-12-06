@@ -1,6 +1,17 @@
 const rateLimit = require('express-rate-limit');
 
 /**
+ * Same answer as before (the limiter's own status and message), plus a security
+ * alert for the IP (core/security, cooldown + hourly cap). Never breaks the response.
+ */
+function reportingHandler(name) {
+  return (req, res, _next, options) => {
+    try { require('./security/detector').recordRateLimited(req, name); } catch { /* never affects the response */ }
+    res.status(options.statusCode).json(options.message);
+  };
+}
+
+/**
  * General limiter for all authenticated /api routes - defense-in-depth
  * against a leaked session token or a runaway client bug, not the primary
  * access control (that's requireAuth/requireRole in server.js).
@@ -11,6 +22,7 @@ const generalApiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests - please slow down and try again shortly.' },
+  handler: reportingHandler('general API'),
 });
 
 /**
@@ -26,6 +38,7 @@ const goalSubmissionLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many goals submitted this hour - please wait before submitting more.' },
+  handler: reportingHandler('goal submissions'),
 });
 
 /**
@@ -39,6 +52,7 @@ const webhookLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many webhook calls - rate limited.' },
+  handler: reportingHandler('webhooks'),
 });
 
 /**
@@ -53,6 +67,21 @@ const teamMutationLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many admin changes this hour - please wait before trying again.' },
+  handler: reportingHandler('team changes'),
 });
 
-module.exports = { generalApiLimiter, goalSubmissionLimiter, webhookLimiter, teamMutationLimiter };
+/**
+ * Sign-in (POST /api/auth/login, /api/auth/forgot-password): about 10 tries per
+ * 15 minutes per IP. The per-account "reset link" step and the account lock are
+ * separate (core/security).
+ */
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many sign-in attempts from this connection - please wait 15 minutes and try again.' },
+  handler: reportingHandler('sign-in'),
+});
+
+module.exports = { generalApiLimiter, goalSubmissionLimiter, webhookLimiter, teamMutationLimiter, loginLimiter };

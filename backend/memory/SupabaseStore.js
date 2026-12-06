@@ -947,6 +947,55 @@ class SupabaseStore {
     if (error) throw new Error(`SupabaseStore.listConnectionsByProvider: ${error.message}`);
     return data || [];
   }
+
+  // --- Security events and account locks (core/security, migration 0015) ---
+  async saveSecurityEvent(row) {
+    const { error } = await this.client.from('security_events').insert(row);
+    if (error) throw new Error(`SupabaseStore.saveSecurityEvent: ${error.message}`);
+    return row;
+  }
+
+  async listSecurityEvents({ type = null, limit = 100 } = {}) {
+    let q = this.client.from('security_events').select('*').order('created_at', { ascending: false }).limit(limit);
+    if (type) q = q.eq('type', type);
+    const { data, error } = await q;
+    if (error) throw new Error(`SupabaseStore.listSecurityEvents: ${error.message}`);
+    return data || [];
+  }
+
+  async deleteSecurityEventsBefore(iso) {
+    const { error, count } = await this.client.from('security_events').delete({ count: 'exact' }).lt('created_at', iso);
+    if (error) throw new Error(`SupabaseStore.deleteSecurityEventsBefore: ${error.message}`);
+    return count || 0;
+  }
+
+  async upsertAccountLock(row) {
+    const full = { cleared_by: null, cleared_at: null, ...row };
+    const { error } = await this.client.from('account_locks').upsert(full, { onConflict: 'email' });
+    if (error) throw new Error(`SupabaseStore.upsertAccountLock: ${error.message}`);
+    return full;
+  }
+
+  async clearAccountLock(email, { clearedBy = null } = {}) {
+    const { data, error } = await this.client.from('account_locks')
+      .update({ cleared_by: clearedBy, cleared_at: new Date().toISOString() }).eq('email', email).select().maybeSingle();
+    if (error) throw new Error(`SupabaseStore.clearAccountLock: ${error.message}`);
+    return data;
+  }
+
+  async getAccountLock(email) {
+    const { data, error } = await this.client.from('account_locks').select('*').eq('email', email).maybeSingle();
+    if (error) throw new Error(`SupabaseStore.getAccountLock: ${error.message}`);
+    return data;
+  }
+
+  /** Locks not cleared and not past their end time (locked_until null = until unlocked). */
+  async listActiveAccountLocks() {
+    const { data, error } = await this.client.from('account_locks').select('*').is('cleared_at', null)
+      .or(`locked_until.is.null,locked_until.gt.${new Date().toISOString()}`);
+    if (error) throw new Error(`SupabaseStore.listActiveAccountLocks: ${error.message}`);
+    return data || [];
+  }
 }
 
 module.exports = SupabaseStore;

@@ -120,7 +120,25 @@ async function browserPost(path, body) {
   }
 }
 
+/**
+ * Calls made BEFORE anyone is signed in (sign-in, forgot password). No token is
+ * sent, and a 401 here is a wrong password - not an expired session - so it never
+ * trips the app-wide "not authorized" latch. Resolves { status, body }.
+ */
+async function publicPost(path, payload) {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => ({}));
+  return { status: res.status, body };
+}
+
 export const api = {
+  // Sign-in through the backend (failed logins are counted and can lock an account).
+  login: (email, password) => publicPost('/auth/login', { email, password }),
+  forgotPassword: (email) => publicPost('/auth/forgot-password', { email }),
   getDashboardSummary: () => request('/dashboard/summary'),
   getMe: () => request('/me'),
   getAgents: () => request('/agents'),

@@ -51,6 +51,11 @@ const app = express();
 // of the proxy's own IP - without this, every request looks like it comes
 // from the same address and the limiter becomes meaningless.
 app.set('trust proxy', 1);
+// Security monitor (core/security): looks at each request AFTER it has finished
+// (probing for .env/.git/wp-admin..., unknown-page scanners). Never slows, changes
+// or breaks a request. req.ip is the real client IP (the one trusted proxy hop above).
+const security = require('./core/security');
+app.use(security.requestMonitor);
 app.use(cors({
   origin: (origin, callback) => {
     // No origin = server-to-server call (curl, webhooks, etc.) - not a
@@ -81,6 +86,9 @@ app.use(express.json({ limit: '35mb', verify: (req, _res, buf) => { req.rawBody 
 // The video editor worker (laptop now, Render worker later): its own token, no user login.
 // Mounted before the general /api login check below. (api/videoWorkerRoutes.js)
 app.use('/api/video-worker', require('./api/videoWorkerRoutes'));
+// Sign-in through the backend (nobody is logged in yet): failed logins are counted,
+// alerted on and can lock an account (core/security). Own strict limiter inside.
+app.use('/api/auth', require('./api/loginRoutes'));
 // The Computer Helper on each person's PC: its own secret, no browser login. (api/computerHelperRoutes.js)
 app.use('/api/computer-helper', require('./api/computerHelperRoutes'));
 
@@ -212,6 +220,8 @@ app.use('/api/mcp', requireAuth, requireRole('admin'), mcpRoutes);
 // Team (and everyone's usage) is the owner's only: other admins never see each other.
 app.use('/api/team', requireAuth, requireRole('owner'), teamRoutes);
 app.use('/api/usage', requireAuth, requireRole('admin'), require('./api/usageRoutes'));
+// Security events and account unlocks: the owner only.
+app.use('/api/security', requireAuth, requireRole('owner'), require('./api/securityRoutes'));
 // "My computer": each person connects and controls only their OWN computer.
 app.use('/api/computer', requireAuth, requireRole('admin'), require('./api/computerRoutes'));
 app.use('/api/business-profile', requireAuth, requireRole('admin'), businessProfileRoutes);
@@ -233,9 +243,14 @@ app.use('/api/clients', requireAuth, requireRole('admin'), require('./api/client
 app.get('/files/:projectId/*', require('./core/fileLinks').serveSignedFile);
 app.get('/health', (req, res) => res.json({ status: 'ok', plugins: loadedPlugins }));
 
+// Every route that doesn't exist ends here (only these count for the scanner alert).
+app.use(security.notFoundHandler);
+
 app.listen(config.port, () => {
   console.log(`CodeCraft AI backend running on http://localhost:${config.port}`);
   scheduler.start();
+  // Reload account locks (a restart frees nobody) and start the 90-day event cleanup.
+  security.init().catch((err) => console.warn(`[security] startup failed: ${err.message}`));
   require('./core/whatsapp/outbox').start();
 });
 

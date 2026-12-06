@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { LogIn, Mail, KeyRound, AlertCircle } from 'lucide-react';
+import { LogIn, Mail, KeyRound, AlertCircle, ShieldCheck } from 'lucide-react';
 import Logo from '../components/Logo';
 import PasswordInput from '../components/PasswordInput';
 import { supabase } from '../services/supabaseClient';
+import { api } from '../services/api';
 import { useStore } from '../store/useStore';
 
 export default function Login() {
@@ -21,6 +22,10 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [resetSent, setResetSent] = useState(false);
+  // After a few wrong passwords: "we've emailed a reset link" (same text for every email).
+  const [resetHint, setResetHint] = useState(false);
+  // The account is locked: a calm note with who to contact ({ message, support }).
+  const [locked, setLocked] = useState(null);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState('');
 
@@ -87,12 +92,36 @@ export default function Login() {
     if (!email.trim() || !password) return setError('Enter both email and password.');
     setBusy(true);
     setError(null);
+    setLocked(null);
     useStore.setState({ authError: null });
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (signInError) throw signInError;
-      // No manual redirect/state update needed here - App.jsx listens for
-      // Supabase's onAuthStateChange and re-renders once the session lands.
+      // Sign-in goes through the CodeCraft server, so repeated wrong passwords can
+      // be spotted and the account protected. It hands back the session tokens.
+      const { status, body } = await api.login(email.trim(), password);
+      if (status === 200 && body.access_token) {
+        setResetHint(false);
+        const { error: sessionError } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
+        if (sessionError) throw sessionError;
+        // No manual redirect/state update needed here - App.jsx listens for
+        // Supabase's onAuthStateChange and re-renders once the session lands.
+        return;
+      }
+      if (status === 429 && body.code === 'account_locked') {
+        setLocked({ message: body.message, support: body.support });
+        return;
+      }
+      if (status === 401) {
+        if (body.hint === 'reset_sent') setResetHint(true);
+        setError('Incorrect email or password.');
+        return;
+      }
+      if (status === 503 && body.code === 'login_not_configured') {
+        // The server isn't set up for sign-in yet: sign in the previous way.
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (signInError) throw signInError;
+        return;
+      }
+      throw new Error(body.error || 'Sign-in failed. Please try again.');
     } catch (err) {
       setError(err.message === 'Invalid login credentials' ? 'Incorrect email or password.' : err.message);
     } finally {
@@ -106,10 +135,19 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (resetError) throw resetError;
+      // Through the server, so nobody can flood an inbox with reset emails. Same screen as before.
+      let viaServer = true;
+      try {
+        await api.forgotPassword(email.trim());
+      } catch {
+        viaServer = false; // server unreachable: ask Supabase directly, as before
+      }
+      if (!viaServer) {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (resetError) throw resetError;
+      }
       setResetSent(true);
     } catch (err) {
       setError(err.message);
@@ -303,6 +341,20 @@ export default function Login() {
             </div>
 
             {error && <div className="text-xs text-[var(--color-danger)]">{error}</div>}
+            {resetHint && !locked && (
+              <div className="text-xs text-[var(--color-text-muted)] rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-2.5">
+                Having trouble signing in? If an account exists for this email, we've emailed it a link to reset the password. Check your inbox and spam folder.
+              </div>
+            )}
+            {locked && (
+              <div role="status" className="flex items-start gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-sm">
+                <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[var(--color-accent)]" />
+                <div className="min-w-0">
+                  <div>{locked.message}</div>
+                  {locked.support && <div className="mt-1 text-xs text-[var(--color-text-muted)] break-words">Contact: {locked.support}</div>}
+                </div>
+              </div>
+            )}
 
                         <button
               type="submit"

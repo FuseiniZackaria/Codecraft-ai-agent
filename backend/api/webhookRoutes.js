@@ -7,6 +7,27 @@ const TwilioProvider = require('../core/whatsapp/TwilioProvider');
 const MetaCloudProvider = require('../core/whatsapp/MetaCloudProvider');
 const whatsappMessaging = require('../core/whatsapp/messaging');
 
+// Wrong webhook secrets / verify tokens are counted for security alerts (3+ from one IP in 10 min).
+function badSecret(req, kind) {
+  try { require('../core/security/detector').recordWebhookSecret(req, kind); } catch { /* never affects the webhook */ }
+}
+
+/**
+ * Owner-only commands ("unlock someone@example.com", "locks") from the chat
+ * OWNER_TELEGRAM_CHAT_ID. Returns true when the message was one (and was answered);
+ * every other message goes through the normal flow unchanged.
+ */
+async function ownerCommand(chatId, text) {
+  const reply = await require('../core/security/telegramCommands').handle(chatId, text).catch((err) => {
+    console.warn(`[webhook] telegram owner command failed: ${err.message}`);
+    return null;
+  });
+  if (reply === null) return false;
+  await require('../core/telegramProvider').sendMessage(chatId, reply)
+    .catch((err) => console.warn(`[webhook] telegram owner command reply failed: ${err.message}`));
+  return true;
+}
+
 const router = express.Router();
 
 // Webhooks (WhatsApp / Telegram auto-replies) belong to no logged-in person: their AI usage is "automated".
@@ -36,7 +57,7 @@ router.get('/whatsapp/:webhookToken', async (req, res) => {
   if (mode !== 'subscribe') return res.sendStatus(403);
 
   const conn = await connections.findByWebhookToken('whatsapp', req.params.webhookToken);
-  if (!conn || conn.provider_meta?.webhook_verify_token !== token) return res.sendStatus(403);
+  if (!conn || conn.provider_meta?.webhook_verify_token !== token) { badSecret(req, 'WhatsApp verify token'); return res.sendStatus(403); }
   res.status(200).send(challenge);
 });
 
@@ -48,6 +69,7 @@ router.get('/whatsapp', (req, res) => {
   if (mode === 'subscribe' && token === config.whatsapp.webhookVerifyToken) {
     return res.status(200).send(challenge);
   }
+  if (mode === 'subscribe') badSecret(req, 'WhatsApp verify token');
   res.sendStatus(403);
 });
 
@@ -159,6 +181,7 @@ router.post('/telegram/:webhookToken', async (req, res) => {
       const received = req.headers['x-telegram-bot-api-secret-token'];
       if (received !== conn.provider_meta.webhook_secret) {
         console.warn('[webhook] telegram request rejected - secret mismatch');
+        badSecret(req, 'Telegram secret token');
         return;
       }
     }
@@ -168,6 +191,8 @@ router.post('/telegram/:webhookToken', async (req, res) => {
     const messageId = String(message.message_id);
     const chatId = String(message.chat?.id);
     if (!chatId) return;
+    // Owner-only commands (unlock / locks), after the secret check; never for other chats.
+    if (await ownerCommand(chatId, message.text)) return;
 
     const { isNew } = await memory.recordIncomingTelegramMessage(messageId, chatId, message.text);
     if (!isNew) return;
@@ -187,6 +212,7 @@ router.post('/telegram', async (req, res) => {
       const receivedSecret = req.headers['x-telegram-bot-api-secret-token'];
       if (receivedSecret !== config.telegram.webhookSecret) {
         console.warn('[webhook] telegram request rejected - secret token mismatch');
+        badSecret(req, 'Telegram secret token');
         return;
       }
     }
@@ -196,6 +222,8 @@ router.post('/telegram', async (req, res) => {
     const messageId = String(message.message_id);
     const chatId = String(message.chat?.id);
     if (!chatId) return;
+    // Owner-only commands (unlock / locks), after the secret check; never for other chats.
+    if (await ownerCommand(chatId, message.text)) return;
 
     const { isNew } = await memory.recordIncomingTelegramMessage(messageId, chatId, message.text);
     if (!isNew) return;

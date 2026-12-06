@@ -76,6 +76,37 @@ module.exports = {
   supabase: {
     url: process.env.SUPABASE_URL || null,
     serviceKey: process.env.SUPABASE_SERVICE_KEY || null,
+    // The PUBLIC anon key (same one the frontend uses). The backend signs people in
+    // with it (POST /api/auth/login) so failed logins can be seen, alerted on and locked.
+    anonKey: process.env.SUPABASE_ANON_KEY || null,
+  },
+  // The web app's address, e.g. for the "reset your password" link in emails.
+  frontendUrl: (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '') || null,
+  // Security alerts, the "reset link" step and account locks (core/security).
+  security: {
+    alertsEnabled: process.env.SECURITY_ALERTS_ENABLED !== 'false',
+    failedLoginThreshold: numberOr(process.env.SECURITY_FAILED_LOGIN_THRESHOLD, 5),
+    windowMinutes: numberOr(process.env.SECURITY_WINDOW_MINUTES, 10),
+    alertCooldownMinutes: numberOr(process.env.SECURITY_ALERT_COOLDOWN_MINUTES, 30),
+    maxAlertsPerHour: numberOr(process.env.SECURITY_MAX_ALERTS_PER_HOUR, 10),
+    softThreshold: numberOr(process.env.SECURITY_SOFT_THRESHOLD, 3),
+    lockThreshold: numberOr(process.env.SECURITY_LOCK_THRESHOLD, 5),
+    lockWindowMinutes: numberOr(process.env.SECURITY_LOCK_WINDOW_MINUTES, 5),
+    lockHourlyThreshold: numberOr(process.env.SECURITY_LOCK_HOURLY_THRESHOLD, 10),
+    // 0 = locked until the owner unlocks it; a positive number = unlocks itself after that many minutes.
+    lockDurationMinutes: numberOr(process.env.SECURITY_LOCK_DURATION_MINUTES, 0),
+    resetEmailCooldownMinutes: numberOr(process.env.SECURITY_RESET_EMAIL_COOLDOWN_MINUTES, 15),
+    resetEmailMaxPerDay: numberOr(process.env.SECURITY_RESET_EMAIL_MAX_PER_DAY, 3),
+    // Who locked-out people should contact (shown on the login page and in the lock email).
+    supportContact: (process.env.SECURITY_SUPPORT_CONTACT || '').trim() || null,
+    // SMTP for the lock / unlock emails to the account holder. Unset = those emails are skipped.
+    email: {
+      from: (process.env.SECURITY_EMAIL_FROM || '').trim() || null,
+      smtpHost: (process.env.SMTP_HOST || '').trim() || null,
+      smtpPort: numberOr(process.env.SMTP_PORT, 587),
+      smtpUser: process.env.SMTP_USER || null,
+      smtpPass: process.env.SMTP_PASS || null,
+    },
   },
   search: {
     tavilyKey: process.env.TAVILY_API_KEY || null,

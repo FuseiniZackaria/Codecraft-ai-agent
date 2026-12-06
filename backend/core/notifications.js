@@ -255,7 +255,25 @@ async function notifySessionLost({ sessionName, workspaceId = null, status, phon
   return results;
 }
 
+/**
+ * A security alert (core/security) - always to YOU, the app owner: Telegram
+ * first (free, reliable), then WhatsApp. One channel failing never stops the
+ * other. Never throws. Returns { telegram, whatsapp }.
+ */
+async function notifySecurity(text) {
+  const results = { telegram: 'not_configured', whatsapp: 'not_configured' };
+  try { results.telegram = await trySendTelegram(text); } catch (err) { results.telegram = `failed: ${err.message}`; }
+  try {
+    const ownerWs = await require('./whatsapp/clientSettings').operatorWorkspaceId().catch(() => null);
+    results.whatsapp = await trySendWhatsapp(text, { senderWorkspaceId: ownerWs });
+  } catch (err) {
+    results.whatsapp = `failed: ${err.message}`;
+  }
+  return results;
+}
+
 module.exports = {
+  notifySecurity,
   notifyOwner,
   notifyOperator,
   notifySessionLost,

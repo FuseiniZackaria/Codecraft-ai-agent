@@ -22,6 +22,15 @@ function setCache(token, user) {
   authCache.set(token, { user, at: Date.now() });
 }
 
+// Security alerts (core/security): repeated 401s from one IP, repeated 403s for one
+// user. Counted in memory and reported afterwards - the response is unchanged.
+function report(kind, req) {
+  try {
+    const d = require('./security/detector');
+    if (kind === 401) d.recordUnauthorized(req); else d.recordForbidden(req);
+  } catch { /* never affects the request */ }
+}
+
 // Rate-limited error logging — one line per 30 s, not one per request.
 let lastErrLog = 0;
 function logAuthError(msg) {
@@ -41,6 +50,7 @@ async function requireAuth(req, res, next) {
     ? authHeader.slice(7)
     : (req.query.token || null);   // fallback for SSE (EventSource can't set headers)
   if (!token) {
+    report(401, req);
     return res.status(401).json({ error: 'Missing Authorization header' });
   }
 
@@ -60,6 +70,7 @@ async function requireAuth(req, res, next) {
   }
 
   if (userError || !userData?.user) {
+    report(401, req);
     return res.status(401).json({ error: 'Invalid or expired session' });
   }
 
@@ -133,8 +144,9 @@ function requireRole(...allowedRoles) {
   const allowed = new Set(allowedRoles);
   if (allowed.has('admin')) allowed.add('owner');
   return (req, res, next) => {
-    if (!req.user) return res.status(401).json({ error: 'Not authenticated' });
+    if (!req.user) { report(401, req); return res.status(401).json({ error: 'Not authenticated' }); }
     if (!allowed.has(req.user.role)) {
+      report(403, req);
       return res.status(403).json({ error: allowedRoles.length === 1 && allowedRoles[0] === 'owner' ? 'Only the owner can do this.' : `This requires one of: ${allowedRoles.join(', ')}` });
     }
     next();
