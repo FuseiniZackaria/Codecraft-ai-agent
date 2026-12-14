@@ -65,6 +65,25 @@ const VOICE_ERRORS = {
 };
 const FATAL_VOICE_ERRORS = new Set(['not-allowed', 'service-not-allowed', 'language-not-supported', 'bad-grammar']);
 
+// iPhone / iPad (iPadOS reports itself as a Mac with a touch screen).
+const IS_IOS = typeof navigator !== 'undefined'
+  && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+// iOS Safari only lets a page speak if speech was first started from a tap.
+// Ian's replies arrive later (after the network call), so without this they
+// are silently blocked. Speaking a silent utterance inside a tap unlocks
+// speech for the rest of the page's life. Harmless on other browsers.
+let speechUnlocked = false;
+function unlockSpeech() {
+  if (speechUnlocked || typeof window === 'undefined' || !window.speechSynthesis) return;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+    speechUnlocked = true;
+  } catch { /* ignore */ }
+}
+
 const wordsOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean);
 
 // True when most of what the mic heard is words Ian is saying (or just said).
@@ -212,21 +231,31 @@ export default function FloatingAssistant() {
     const token = speakTokenRef.current;
     const utter = new SpeechSynthesisUtterance(clean);
     utter.rate = 1.0;
+    utter.lang = 'en-US';
     spokenTextRef.current = clean;
     speakingRef.current = true;
     setSpeaking(true);
-    // Chrome cuts long utterances off after ~15s unless nudged.
-    const keepAlive = setInterval(() => {
+    // On iPhone the open mic puts the phone in recording mode, which makes
+    // speech silent or very quiet. Pause listening while Ian talks; it comes
+    // back when he finishes. (On iPhone you can't talk over him - the speaker
+    // button stops him.)
+    if (IS_IOS) pauseRecognition();
+    // Chrome cuts long utterances off after ~15s unless nudged. Not on iPhone,
+    // where pause/resume can stop the speech instead.
+    const keepAlive = IS_IOS ? null : setInterval(() => {
       if (window.speechSynthesis.speaking) { window.speechSynthesis.pause(); window.speechSynthesis.resume(); }
     }, 10000);
     const done = () => {
-      clearInterval(keepAlive);
+      if (keepAlive) clearInterval(keepAlive);
       if (token !== speakTokenRef.current) return; // replaced or cancelled
       speakingRef.current = false;
       setSpeaking(false);
       echoUntilRef.current = Date.now() + 2500; // late echo can still arrive
       spokeUntilRef.current = Date.now();
-      if (voiceModeRef.current) resetSilenceTimer();
+      if (voiceModeRef.current) {
+        resetSilenceTimer();
+        if (IS_IOS) startRecognition();
+      }
     };
     utter.onend = done;
     utter.onerror = done;
@@ -396,6 +425,16 @@ export default function FloatingAssistant() {
     }
   }
 
+  // Stops the mic session only (voice mode stays on) - used on iPhone while Ian speaks.
+  function pauseRecognition() {
+    if (restartTimerRef.current) { clearTimeout(restartTimerRef.current); restartTimerRef.current = null; }
+    const rec = recRef.current;
+    recRef.current = null;
+    if (rec) {
+      try { rec.onstart = null; rec.onresult = null; rec.onend = null; rec.onerror = null; rec.abort(); } catch {}
+    }
+  }
+
   // Ends the session and every timer. Safe to call any number of times.
   function stopRecognition() {
     for (const ref of [restartTimerRef, pauseTimerRef, silenceTimerRef]) {
@@ -427,6 +466,7 @@ export default function FloatingAssistant() {
       turnVoiceOff();
       return;
     }
+    unlockSpeech(); // this tap is what lets iPhone speak Ian's later replies
     setVoiceError(null);
     failuresRef.current = 0;
     voiceModeRef.current = true;
@@ -709,7 +749,7 @@ export default function FloatingAssistant() {
 
           {/* Input */}
           <form
-            onSubmit={(e) => { e.preventDefault(); trySend(input); }}
+            onSubmit={(e) => { e.preventDefault(); unlockSpeech(); trySend(input); }}
             className="flex items-end gap-1.5 px-2.5 py-2 border-t border-[var(--color-border)]"
           >
             {voiceSupported && (
@@ -732,6 +772,7 @@ export default function FloatingAssistant() {
               type="button"
               onClick={() => {
                 if (assistant.spokenReplies) stopSpeaking();
+                else unlockSpeech();
                 setSpokenReplies(!assistant.spokenReplies);
               }}
               title={assistant.spokenReplies ? 'Mute spoken replies' : 'Enable spoken replies'}
@@ -750,6 +791,7 @@ export default function FloatingAssistant() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
+                  unlockSpeech();
                   trySend(input);
                 }
               }}
