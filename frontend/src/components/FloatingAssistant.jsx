@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore';
 import { matchNameTrigger } from '../services/nameTrigger';
 import StatusPill from './StatusPill';
 import IanAvatar from './IanAvatar';
+import { englishVoices, pickVoice, savedVoiceId, saveVoiceId, onVoicesChanged } from '../services/voices';
 
 // Ian's starting spot before he's ever dragged (the old corner setting).
 const CORNERS = {
@@ -150,6 +151,10 @@ export default function FloatingAssistant() {
   const [input, setInput] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(true);
+  // Voices built into this device, for the "Ian's voice" setting.
+  const [voices, setVoices] = useState([]);
+  const [voiceId, setVoiceId] = useState(savedVoiceId);
+  useEffect(() => onVoicesChanged(() => setVoices(englishVoices())), []);
   const bottomRef = useRef(null);
   const panelRef = useRef(null);
   const recRef = useRef(null);
@@ -231,7 +236,9 @@ export default function FloatingAssistant() {
     const token = speakTokenRef.current;
     const utter = new SpeechSynthesisUtterance(clean);
     utter.rate = 1.0;
-    utter.lang = 'en-US';
+    // The most natural voice on this device (or the one chosen in settings).
+    const voice = pickVoice();
+    if (voice) { utter.voice = voice; utter.lang = voice.lang; } else utter.lang = 'en-US';
     spokenTextRef.current = clean;
     speakingRef.current = true;
     setSpeaking(true);
@@ -692,6 +699,34 @@ export default function FloatingAssistant() {
                 />
                 <span>Speak replies out loud</span>
               </label>
+              {voices.length > 0 && (
+                <div>
+                  <label htmlFor="ian-voice" className="block text-[var(--color-text-muted)] mb-1">{assistant.name}'s voice</label>
+                  <div className="flex gap-1.5">
+                    <select
+                      id="ian-voice"
+                      value={voiceId && voices.some((v) => v.voiceURI === voiceId) ? voiceId : ''}
+                      onChange={(e) => { setVoiceId(e.target.value); saveVoiceId(e.target.value); }}
+                      className="flex-1 min-w-0 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-base sm:text-xs"
+                    >
+                      <option value="">Best available ({voices[0].name})</option>
+                      {voices.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => { unlockSpeech(); speak(`Hi, I'm ${assistant.name}. This is how I sound.`); }}
+                      className="px-3 py-1.5 rounded border border-[var(--color-border)] text-xs hover:text-[var(--color-text)] text-[var(--color-text-muted)] shrink-0"
+                    >
+                      Test
+                    </button>
+                  </div>
+                  <div className="text-[var(--color-text-muted)] text-[11px] mt-1">
+                    On iPhone, the most natural voices are free downloads: Settings › Accessibility › Spoken Content › Voices › English, then pick one marked Premium or Enhanced.
+                  </div>
+                </div>
+              )}
               {!voiceSupported && (
                 <div className="text-[var(--color-text-muted)] text-[11px]">
                   Voice input needs Chrome, Edge, or Safari.

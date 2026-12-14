@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore';
 import { api } from '../services/api';
 import { createResilientEventSource } from '../services/resilientEventSource';
 import StatusPill from '../components/StatusPill';
+import { pickVoice } from '../services/voices';
 
 const ACCEPTED_TYPES = [
   'image/jpeg',
@@ -190,25 +191,6 @@ export default function Chat({ scope = null }) {
     localStorage.setItem('cc_voice_mode', voiceMode ? 'on' : 'off');
   }, [voiceMode]);
 
-  // Pick the most natural available voice once. Chrome ships several neural
-  // voices (names contain "Natural", "Online", or "Google"); fall back to
-  // the default if none match.
-  const voiceChoiceRef = useRef(null);
-  useEffect(() => {
-    if (!window.speechSynthesis) return;
-    const pick = () => {
-      const voices = window.speechSynthesis.getVoices();
-      if (!voices.length) return;
-      const prefer = (v) =>
-        /Natural/i.test(v.name) ? 3 :
-        /Google (US|UK|British|English)/i.test(v.name) ? 2 :
-        /Online/i.test(v.name) ? 2 :
-        /en-/i.test(v.lang) ? 1 : 0;
-      voiceChoiceRef.current = [...voices].sort((a, b) => prefer(b) - prefer(a))[0];
-    };
-    pick();
-    window.speechSynthesis.onvoiceschanged = pick;
-  }, []);
 
   // Speak the Assistant's final reply, then re-open the mic hands-free.
   // Chrome has a long-standing bug where speech cuts off after ~15s unless
@@ -217,7 +199,9 @@ export default function Chat({ scope = null }) {
     if (!window.speechSynthesis || !text) { onEnd?.(); return; }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    if (voiceChoiceRef.current) utter.voice = voiceChoiceRef.current;
+    // The most natural voice on this device, or the one chosen in Ian's settings.
+    const voice = pickVoice();
+    if (voice) { utter.voice = voice; utter.lang = voice.lang; }
     utter.rate = 1.0;
     utter.pitch = 1.0;
     const keepAlive = setInterval(() => {
