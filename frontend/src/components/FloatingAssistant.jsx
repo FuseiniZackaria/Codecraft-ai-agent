@@ -256,7 +256,9 @@ export default function FloatingAssistant() {
     const result = await sendMessage({ text: toSend, scope, voice: fromVoice });
 
     // Don't read out an answer while you're talking (or already talked over it).
-    const youAreTalking = bufferRef.current || interimRef.current || Date.now() - lastSpeechAtRef.current < 1200;
+    // Only real words count (2+, like a voice message) - a cough, a fan or a TV
+    // mumbling one word mustn't keep Ian silent.
+    const youAreTalking = wordsOf(`${bufferRef.current} ${interimRef.current}`).length >= 2;
     if (useStore.getState().assistant.spokenReplies && result?.accumulated && !youAreTalking) {
       speak(result.accumulated);
     }
@@ -429,6 +431,9 @@ export default function FloatingAssistant() {
     failuresRef.current = 0;
     voiceModeRef.current = true;
     setAssistant({ voiceMode: true });
+    // Talk to Ian and he talks back: the mic turns his voice on too.
+    // The speaker button still mutes him if you'd rather read.
+    if (!useStore.getState().assistant.spokenReplies) setSpokenReplies(true);
     resetSilenceTimer();
     startRecognition();
   }
