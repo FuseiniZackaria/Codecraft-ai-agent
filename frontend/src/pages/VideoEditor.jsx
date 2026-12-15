@@ -363,7 +363,7 @@ function NewVideo({ status, onStarted, needBrand }) {
         </div>
       )}
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
+        <button type="submit" disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">
           {busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {website ? 'Explore and plan' : mode === 'custom' ? 'Upload and plan' : 'Upload and edit'}
         </button>
         {notice && <span className={`text-sm ${notice.ok ? 'text-emerald-600' : 'text-[var(--color-danger)]'}`}>{notice.text}</span>}
@@ -499,7 +499,7 @@ function BrandKit({ open, setOpen, status, onSaved }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={busy} className="px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">{busy ? <Loader2 size={14} className="animate-spin" /> : 'Save brand kit'}</button>
+            <button type="submit" disabled={busy} className="px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">{busy ? <Loader2 size={14} className="animate-spin" /> : 'Save brand kit'}</button>
             <button type="button" disabled={!ready || testBusy || !status?.storageConfigured} onClick={testClip} className="flex items-center gap-1.5 px-3 py-2 rounded-md text-sm border border-[var(--color-border)] disabled:opacity-50" title={ready ? '' : 'Save the brand kit first'}>
               {testBusy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} Make a 7-second test clip
             </button>
@@ -558,13 +558,13 @@ function PlanReview({ job, workerOnline, onChange }) {
           <label htmlFor={`revise-${job.id}`} className="block text-xs font-medium">What should change? <FieldTag required /></label>
           <textarea id={`revise-${job.id}`} rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} className={input} />
           <div className="flex gap-2">
-            <button type="button" disabled={busy || !text.trim()} onClick={() => act(() => api.reviseVideoJob(job.id, text.trim()))} className="px-3 py-1.5 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">Plan again</button>
+            <button type="button" disabled={busy || !text.trim()} onClick={() => act(() => api.reviseVideoJob(job.id, text.trim()))} className="px-3 py-1.5 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">Plan again</button>
             <button type="button" onClick={() => setChanging(false)} className="px-3 py-1.5 text-sm text-[var(--color-text-muted)]">Back</button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => act(() => api.approveVideoJob(job.id))} className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => act(() => api.approveVideoJob(job.id))} className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">
             {busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />} Approve and make it
           </button>
           <button type="button" disabled={busy} onClick={() => setChanging(true)} className="px-3 py-2 rounded-md text-sm border border-[var(--color-border)]">Change it</button>
@@ -601,7 +601,7 @@ function LoginAgain({ job, loginKey, onDone }) {
         <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username or email" autoComplete="off" aria-label="Website username" className={input} />
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" autoComplete="new-password" aria-label="Website password" className={input} />
       </div>
-      <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">Try again</button>
+      <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">Try again</button>
       {error && <p className="text-xs text-[var(--color-danger)]">{error}</p>}
     </form>
   );

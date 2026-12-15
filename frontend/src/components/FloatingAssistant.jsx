@@ -110,12 +110,12 @@ function PanelMessage({ msg, tasks }) {
       <div
         className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
           isUser
-            ? 'bg-[var(--color-accent)] text-black'
+            ? 'bg-[var(--color-accent)] text-white'
             : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)]'
         }`}
       >
         {msg.content && (
-          <div className={`${isUser ? '' : 'prose-codecraft'} prose prose-sm max-w-none`}>
+          <div className={`${isUser ? 'prose-codecraft-on-accent' : 'prose-codecraft'} prose prose-sm max-w-none`}>
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
           </div>
         )}
@@ -123,7 +123,7 @@ function PanelMessage({ msg, tasks }) {
           <Link
             to="/work"
             className={`mt-2 flex items-center gap-1.5 text-[11px] pt-1.5 border-t ${
-              isUser ? 'border-black/20 text-black/70' : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
+              isUser ? 'border-white/25 text-white/75' : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
             } hover:underline w-fit`}
           >
             <ListChecks size={11} />
@@ -571,12 +571,6 @@ export default function FloatingAssistant() {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
 
   const voiceState = speaking ? 'speaking' : assistant.streaming ? 'thinking' : assistant.listening ? 'listening' : 'idle';
-  const statusColor = {
-    speaking: 'bg-sky-400 animate-pulse',
-    thinking: 'bg-amber-400 animate-pulse',
-    listening: 'bg-green-400 animate-pulse',
-    idle: 'bg-[var(--color-text-muted)]/50',
-  }[voiceState];
   const hint = voiceError || (heard ? `🎙 ${heard}` : assistant.ignoredHint);
 
   return (
@@ -590,14 +584,11 @@ export default function FloatingAssistant() {
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           style={{ ...pos, touchAction: 'none' }}
-          className="fixed z-40 w-14 h-14 rounded-full bg-[var(--color-accent)] text-black shadow-lg hover:brightness-110 flex items-center justify-center transition-[filter,box-shadow] cursor-grab active:cursor-grabbing"
+          className="fixed z-40 w-14 h-14 rounded-full glass-solid border border-[var(--color-border)] shadow-lg hover:shadow-xl flex items-center justify-center transition-shadow cursor-grab active:cursor-grabbing"
           aria-label={`Open ${assistant.name}`}
           title={`${assistant.name} (Ctrl+/) - drag to move`}
         >
-          <span className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
-            <IanAvatar name={assistant.name} letterClassName="text-lg" />
-          </span>
-          <span className={`absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${statusColor}`} />
+          <IanAvatar size={30} />
         </button>
       )}
 
@@ -608,7 +599,7 @@ export default function FloatingAssistant() {
           role="dialog"
           aria-label={`${assistant.name} assistant`}
           style={isMobile ? { top: 0, left: 0, right: 0, bottom: 0 } : panelStyle}
-          className={`fixed z-40 flex flex-col bg-[var(--color-bg)] border border-[var(--color-border)] shadow-2xl ${
+          className={`fixed z-40 flex flex-col glass-solid border border-[var(--color-border)] shadow-2xl ${
             isMobile ? '' : 'w-[380px] h-[560px] rounded-xl overflow-hidden'
           }`}
         >
@@ -621,13 +612,12 @@ export default function FloatingAssistant() {
             style={isMobile ? undefined : { touchAction: 'none' }}
             className={`flex items-center gap-2 px-3 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] select-none ${isMobile ? '' : 'cursor-move'}`}
           >
-            <div className="w-8 h-8 rounded-full bg-[var(--color-accent)] text-black flex items-center justify-center overflow-hidden shrink-0">
-              <IanAvatar name={assistant.name} letterClassName="text-sm" />
+            <div className="w-8 h-8 rounded-full bg-white border border-[var(--color-border)] flex items-center justify-center overflow-hidden shrink-0">
+              <IanAvatar size={20} />
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-medium leading-tight">{assistant.name}</div>
-              <div className="text-[11px] text-[var(--color-text-muted)] leading-tight flex items-center gap-1.5">
-                <span className={`w-1.5 h-1.5 rounded-full ${statusColor}`} />
+              <div className="text-[11px] text-[var(--color-text-muted)] leading-tight">
                 {voiceState !== 'idle' ? `${voiceState}…` : scope ? `${scope} scope` : 'idle'}
               </div>
             </div>
@@ -752,8 +742,7 @@ export default function FloatingAssistant() {
               <div className="flex justify-start">
                 <div className="max-w-[85%] rounded-lg px-3 py-2 text-sm bg-[var(--color-surface)] border border-[var(--color-border)]">
                   {assistant.activeTool && (
-                    <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-text-muted)] mb-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-accent)] animate-pulse" />
+                    <div className="text-[11px] text-[var(--color-text-muted)] mb-1">
                       Running {assistant.activeTool.replace(/^run_|_task$/g, '').replace(/_/g, ' ')}…
                     </div>
                   )}
@@ -843,7 +832,7 @@ export default function FloatingAssistant() {
               type="submit"
               disabled={!connected || !input.trim() || assistant.streaming}
               aria-label="Send"
-              className="p-2 rounded-md bg-[var(--color-accent)] text-black shrink-0 disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110"
+              className="p-2 rounded-md bg-[var(--color-accent)] text-white shrink-0 disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110"
             >
               <Send size={14} />
             </button>

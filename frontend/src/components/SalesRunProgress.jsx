@@ -202,7 +202,7 @@ export default function SalesRunProgress({ runId, onFinished, onRetry, onDismiss
             <button
               type="button"
               onClick={onRetry}
-              className="flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-md bg-[var(--color-accent)] text-black text-sm font-medium hover:brightness-110"
+              className="flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-md bg-[var(--color-accent)] text-white text-sm font-medium hover:brightness-110"
             >
               <RotateCcw size={14} /> Try again
             </button>

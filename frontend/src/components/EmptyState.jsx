@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
  * action: { label, to } for a link, or { label, onClick } for a button.
  */
 export default function EmptyState({ icon: Icon, title, text, action, compact = false }) {
-  const btn = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110';
+  const btn = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110';
   return (
     <div className={`flex flex-col items-center text-center ${compact ? 'py-6 px-4' : 'py-10 px-6'}`}>
       {Icon && (

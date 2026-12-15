@@ -101,7 +101,7 @@ export default function CorrectAnswerDialog({ kind, messageId, question: q0, ans
         <div className="flex gap-2 justify-end">
           <button type="button" onClick={onClose} className="px-3 py-2 text-sm border border-[var(--color-border)] rounded-md hover:bg-[var(--color-surface-2)]">Cancel</button>
           <button type="submit" disabled={saving}
-            className="px-4 py-2 text-sm bg-[var(--color-accent)] text-black rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium">
+            className="px-4 py-2 text-sm bg-[var(--color-accent)] text-white rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium">
             <Save size={14} /> {saving ? 'Saving…' : 'Save to Q&A'}
           </button>
         </div>

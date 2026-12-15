@@ -285,7 +285,7 @@ export default function TestChatTab() {
           className="flex-1 px-3 py-2 text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md focus:outline-none focus:border-[var(--color-accent)] resize-none"
         />
         <button type="submit" disabled={sending || (!text.trim() && !photo)}
-          className="px-4 py-2 text-sm bg-[var(--color-accent)] text-black rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium">
+          className="px-4 py-2 text-sm bg-[var(--color-accent)] text-white rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium">
           <Send size={14} /> Send
         </button>
       </form>

@@ -15,7 +15,7 @@ export default function NotFound() {
         </p>
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110"
+          className="inline-flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110"
         >
           <ArrowLeft size={14} />
           Back to dashboard

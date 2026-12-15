@@ -467,7 +467,7 @@ function ErrorMsg({ children }) {
   );
 }
 
-const BTN_PRIMARY = 'px-3 py-2 text-sm bg-[var(--color-accent)] text-black rounded-md hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 font-medium';
+const BTN_PRIMARY = 'px-3 py-2 text-sm bg-[var(--color-accent)] text-white rounded-md hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 font-medium';
 const BTN_SECONDARY = 'px-3 py-2 text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md hover:bg-[var(--color-surface-3)] flex items-center justify-center gap-1.5 disabled:opacity-50';
 const BTN_DANGER = 'px-3 py-2 text-sm border border-[var(--color-danger)]/30 text-[var(--color-danger)] rounded-md hover:bg-[var(--color-danger)]/10 flex items-center justify-center gap-1.5 disabled:opacity-50';
 const INPUT_FIELD = 'px-3 py-2 text-base md:text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md focus:outline-none focus:border-[var(--color-accent)]';

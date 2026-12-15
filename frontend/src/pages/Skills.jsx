@@ -45,7 +45,7 @@ function PermissionDialog({ manifest, onCancel, onApprove }) {
         <div className="flex gap-2">
           <button
             onClick={() => onApprove(manifest.permissions)}
-            className="flex-1 flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110"
+            className="flex-1 flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110"
           >
             <CheckCircle2 size={14} /> Approve & Install
           </button>
@@ -350,7 +350,7 @@ export default function Skills() {
               />
               <button
                 onClick={() => customSource.trim() && startInstall(customSource.trim())}
-                className="flex items-center gap-1.5 shrink-0 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110"
+                className="flex items-center gap-1.5 shrink-0 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110"
               >
                 <Download size={14} /> Install
               </button>

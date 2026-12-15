@@ -82,8 +82,8 @@ function Welcome() {
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="cc-welcome-title">
       <div className="w-full sm:max-w-md bg-[var(--color-surface)] border border-[var(--color-border)] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
-        <div className="bg-[var(--color-brand)] text-white px-6 py-5 flex items-center gap-3">
-          <Logo onDark />
+        <div className="border-b border-[var(--color-border)] text-[var(--color-text)] px-6 py-5 flex items-center gap-3">
+          <Logo />
           <h2 id="cc-welcome-title" className="text-lg font-semibold font-[var(--font-display)]">Welcome to CodeCraft</h2>
         </div>
         <div className="px-6 py-5 space-y-4">
@@ -102,7 +102,7 @@ function Welcome() {
             <button type="button" onClick={later} className="px-4 py-2 rounded-md text-sm border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]">
               Maybe later
             </button>
-            <button type="button" onClick={start} className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black hover:brightness-110">
+            <button type="button" onClick={start} className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white hover:brightness-110">
               Start setup <ArrowRight size={15} />
             </button>
           </div>

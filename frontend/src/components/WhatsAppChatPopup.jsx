@@ -99,16 +99,16 @@ function ChatWindow({ chat, onClose }) {
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={`WhatsApp chat with ${title}`}>
       <div className="w-full sm:max-w-md h-[85dvh] sm:h-[70vh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-border)] rounded-t-2xl sm:rounded-xl shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 px-4 py-3 bg-[var(--color-brand)] text-white">
+        <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--color-border)] text-[var(--color-text)]">
           <MessageCircle size={16} className="shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-semibold truncate">{title}</div>
-            {chat.name && <div className="text-[11px] text-white/70">+{chat.number}</div>}
+            {chat.name && <div className="text-[11px] text-[var(--color-text-muted)]">+{chat.number}</div>}
           </div>
-          <Link to="/work/inbox" onClick={onClose} className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10" title="Open in Inbox" aria-label="Open in Inbox">
+          <Link to="/work/inbox" onClick={onClose} className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]" title="Open in Inbox" aria-label="Open in Inbox">
             <ExternalLink size={15} />
           </Link>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10" aria-label="Close">
+          <button type="button" onClick={onClose} className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]" aria-label="Close">
             <X size={16} />
           </button>
         </div>
@@ -144,7 +144,7 @@ function ChatWindow({ chat, onClose }) {
             aria-label="Your reply"
             className="flex-1 min-w-0 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--color-accent)]"
           />
-          <button type="submit" disabled={sending || !text.trim()} className="px-3 py-2 rounded-md bg-[var(--color-accent)] text-black disabled:opacity-50" aria-label="Send">
+          <button type="submit" disabled={sending || !text.trim()} className="px-3 py-2 rounded-md bg-[var(--color-accent)] text-white disabled:opacity-50" aria-label="Send">
             {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
           </button>
         </form>

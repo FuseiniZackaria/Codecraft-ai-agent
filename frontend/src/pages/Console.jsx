@@ -75,7 +75,6 @@ function TraceCard({ taskId, events }) {
     <div className={`rounded-lg border p-3.5 ${statusColor}`}>
       <div className="flex items-center justify-between mb-2 gap-2">
         <div className="min-w-0 flex items-center gap-2">
-          {isRunning && <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-warning)] shrink-0" />}
           <span className="text-sm font-medium truncate">
             {first.metadata?.instruction || first.target || taskId.slice(0, 8)}
           </span>
@@ -184,11 +183,6 @@ export default function Console() {
       </p>
 
       <div className="flex items-center gap-1.5 mb-4 text-xs">
-        <span
-          className={`w-1.5 h-1.5 rounded-full ${
-            status === 'live' ? 'bg-[var(--color-success)]' : status === 'error' ? 'bg-[var(--color-danger)]' : 'bg-[var(--color-warning)]'
-          }`}
-        />
         <span className="text-[var(--color-text-muted)]">
           {status === 'live' ? 'Connected' : status === 'error' ? 'Disconnected — retrying…' : 'Connecting…'}
         </span>

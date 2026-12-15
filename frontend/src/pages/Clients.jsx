@@ -249,7 +249,7 @@ function SettingsForm({ client: c, onSaved }) {
       )}
 
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={busy} className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
+        <button type="submit" disabled={busy} className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">
           {busy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
         </button>
         {notice && <span className={`text-xs ${notice.ok ? 'text-emerald-600' : 'text-[var(--color-danger)]'}`}>{notice.text}</span>}
@@ -297,7 +297,7 @@ function OptIns({ client: c, onAdded }) {
             <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-0.5" />
             <span>These people agreed to get WhatsApp messages from {c.name} (for example a sign-up form or at the counter). Meta can block the number if they didn't.</span>
           </label>
-          <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-md font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
+          <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-md font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">
             {busy ? <Loader2 size={13} className="animate-spin" /> : 'Add opt-ins'}
           </button>
           {notice && <p className={notice.ok ? 'text-emerald-600' : 'text-[var(--color-danger)]'}>{notice.text}</p>}
@@ -375,7 +375,7 @@ function LinkModal({ client: c, onClose }) {
         {status && !['WORKING', 'SCAN_QR_CODE'].includes(status) && (
           <>
             <p className="text-sm text-[var(--color-text-muted)]">{status === 'UNREACHABLE' ? `The WhatsApp server isn't answering: ${state.error}` : 'Not linked yet.'}</p>
-            <button disabled={busy} onClick={() => run(() => api.startClientWhatsapp(c.id))} className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
+            <button disabled={busy} onClick={() => run(() => api.startClientWhatsapp(c.id))} className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">
               {busy ? <Loader2 size={14} className="animate-spin" /> : <QrCode size={14} />} Show QR code
             </button>
           </>

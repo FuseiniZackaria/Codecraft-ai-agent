@@ -7,7 +7,7 @@ import { FieldTag, FieldError, invalidCls, a11y } from '../components/ui/FormFie
 
 const card = 'bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg';
 const input = 'text-sm px-3 py-2 rounded-md bg-[var(--color-bg)] border border-[var(--color-border)]';
-const btn = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110 disabled:opacity-50';
+const btn = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50';
 const btnGhost = 'inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] disabled:opacity-50';
 
 const STATUS_LABELS = { new: 'New', interested: 'Interested', quote_sent: 'Quote sent', won: 'Won', lost: 'Lost', not_interested: 'Not interested' };

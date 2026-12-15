@@ -14,7 +14,7 @@ import { FieldTag, FieldError, FormSummary, invalidCls, a11y, focusFirst } from 
 const inputCls = 'w-full px-3 py-2 text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md focus:outline-none focus:border-[var(--color-accent)]';
 const cardCls = 'bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5';
 const btnCls = 'px-2.5 py-1.5 text-xs bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md hover:bg-[var(--color-surface-3)] flex items-center gap-1.5 disabled:opacity-50';
-const primaryCls = 'px-4 py-2 text-sm bg-[var(--color-accent)] text-black rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium';
+const primaryCls = 'px-4 py-2 text-sm bg-[var(--color-accent)] text-white rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium';
 
 const STOCK_LABEL = { in_stock: 'In stock', out_of_stock: 'Out of stock', unknown: 'Stock unknown', always_available: 'Always available' };
 const STOCK_STYLE = {

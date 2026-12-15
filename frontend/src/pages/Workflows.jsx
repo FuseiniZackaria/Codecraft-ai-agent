@@ -170,7 +170,7 @@ function NewWorkflowForm({ template, onCreated, onCancel }) {
         <button
           onClick={submit}
           disabled={busy}
-          className="text-sm font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110 disabled:opacity-50"
+          className="text-sm font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50"
         >
           {busy ? 'Creating…' : 'Create workflow'}
         </button>
@@ -256,7 +256,7 @@ function WorkflowRow({ workflow, onChanged }) {
               placeholder="+233123456789"
               className="w-full sm:flex-1 sm:w-auto min-w-0 px-2 py-1 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] text-xs outline-none focus:border-[var(--color-accent)]/50"
             />
-            <button onClick={() => saveDelivery(true)} disabled={busy} className="text-xs font-medium px-2 py-1 rounded-md bg-[var(--color-accent)] text-black">
+            <button onClick={() => saveDelivery(true)} disabled={busy} className="text-xs font-medium px-2 py-1 rounded-md bg-[var(--color-accent)] text-white">
               Save
             </button>
             {workflow.deliverWhatsappEnabled && (
@@ -368,7 +368,7 @@ export default function Workflows() {
         {step === 'closed' && (
           <button
             onClick={() => setStep('templates')}
-            className="flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110 shrink-0"
+            className="flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 shrink-0"
           >
             <Plus size={14} /> <span className="hidden sm:inline">New workflow</span><span className="sm:hidden">New</span>
           </button>
@@ -439,7 +439,7 @@ export default function Workflows() {
                   <button
                     onClick={() => install(entry.id)}
                     disabled={installingId === entry.id}
-                    className="shrink-0 text-sm font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110 disabled:opacity-50"
+                    className="shrink-0 text-sm font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50"
                   >
                     {installingId === entry.id ? 'Installing…' : 'Install'}
                   </button>

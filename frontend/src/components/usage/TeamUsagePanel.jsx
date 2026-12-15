@@ -53,7 +53,7 @@ function CapForm({ row, onSaved }) {
         <button
           type="submit"
           disabled={busy}
-          className="text-xs font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110 disabled:opacity-50"
+          className="text-xs font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50"
         >
           {busy ? 'Saving...' : 'Save cap'}
         </button>

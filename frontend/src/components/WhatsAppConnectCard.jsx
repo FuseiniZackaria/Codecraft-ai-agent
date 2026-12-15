@@ -54,7 +54,7 @@ function PairingCode({ ready }) {
           className="flex-1 min-w-0 text-base md:text-sm px-3 py-2 rounded-md bg-[var(--color-bg)] border border-[var(--color-border)]"
         />
         <button type="submit" disabled={busy || !ready || phone.replace(/\D/g, '').length < 9}
-          className="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
+          className="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">
           {busy ? <Loader2 size={13} className="animate-spin" /> : 'Get code'}
         </button>
       </form>
@@ -209,7 +209,7 @@ export default function WhatsAppConnectCard() {
             <button
               onClick={connect}
               disabled={busy || status === 'UNREACHABLE'}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--color-accent)] text-black hover:opacity-90 disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--color-accent)] text-white hover:opacity-90 disabled:opacity-50"
             >
               {busy ? <Loader2 size={13} className="animate-spin" /> : <Smartphone size={13} />}
               {session?.needsReconnect || status === 'FAILED' ? 'Reconnect WhatsApp' : 'Connect WhatsApp'}

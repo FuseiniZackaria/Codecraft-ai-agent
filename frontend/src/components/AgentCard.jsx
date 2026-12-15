@@ -16,7 +16,6 @@ export default function AgentCard({ agent }) {
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-md bg-[var(--color-accent-dim)] flex items-center justify-center relative shrink-0 mt-0.5">
           <UserRound size={17} className="text-[var(--color-accent)]" />
-          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--color-success)]" />
         </div>
         <div className="min-w-0">
           <div className="font-[var(--font-display)] font-semibold text-sm leading-tight">{agent.role}</div>

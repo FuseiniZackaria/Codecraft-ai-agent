@@ -45,7 +45,7 @@ export default function PageTabs({ tabs, variant = 'underline', badges = {} }) {
             >
               {tab.label}
               {badge > 0 && (
-                <span className="text-[10px] font-[var(--font-mono)] font-semibold min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-accent)] text-black flex items-center justify-center">
+                <span className="text-[10px] font-[var(--font-mono)] font-semibold min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-accent)] text-white flex items-center justify-center">
                   {badge > 9 ? '9+' : badge}
                 </span>
               )}

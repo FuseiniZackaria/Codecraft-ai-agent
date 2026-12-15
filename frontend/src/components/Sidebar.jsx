@@ -54,7 +54,7 @@ function RailTooltip({ label }) {
     <span
       role="tooltip"
       className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 rounded-md text-xs whitespace-nowrap
-        bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] shadow-lg
+        bg-white border border-[var(--color-border)] text-[var(--color-text)] shadow-lg
         opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity z-50"
     >
       {label}
@@ -65,10 +65,10 @@ function RailTooltip({ label }) {
 function Badge({ count, rail }) {
   if (!count) return null;
   if (rail) {
-    return <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--color-accent)]" aria-label={`${count} unread`} />;
+    return <span className="absolute top-0.5 right-0.5 text-[9px] font-semibold min-w-[16px] h-4 px-1 rounded-full bg-[var(--color-accent)] text-white flex items-center justify-center" aria-label={`${count} unread`}>{count > 9 ? '9+' : count}</span>;
   }
   return (
-    <span className="text-[10px] font-[var(--font-mono)] font-semibold min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-accent)] text-black flex items-center justify-center">
+    <span className="text-[10px] font-[var(--font-mono)] font-semibold min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-accent)] text-white flex items-center justify-center">
       {count > 9 ? '9+' : count}
     </span>
   );
@@ -87,7 +87,7 @@ const itemClass = (active, rail) =>
 function GroupHeading({ label, rail, first }) {
   if (rail) return first ? null : <div className="my-2 mx-3 border-t border-[var(--color-border)]" aria-hidden="true" />;
   return (
-    <div className={`${first ? '' : 'mt-4'} mb-1.5 px-3 py-1.5 rounded-md bg-[var(--color-sidebar-heading)] text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]`}>
+    <div className={`${first ? '' : 'mt-4'} mb-1 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]`}>
       {label}
     </div>
   );
@@ -162,14 +162,14 @@ export default function Sidebar({ isOpen = false, onClose }) {
       <div
         aria-hidden="true"
         onClick={() => (mode === 'tablet' ? setTabletExpanded(false) : closeAll())}
-        className={`fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 ${
+        className={`fixed inset-0 z-40 bg-[#14213a]/25 transition-opacity duration-200 ${
           showBackdrop ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       />
 
-      <aside data-tour="sidebar" className={`${asideClass} h-dvh border-r border-[var(--color-border)] bg-[var(--color-sidebar)] flex flex-col`}>
-        <div className={`flex items-center gap-2 h-14 shrink-0 bg-[var(--color-brand)] text-white ${rail ? 'justify-center' : 'px-5'}`}>
-          <Logo onDark />
+      <aside data-tour="sidebar" className={`${asideClass} h-dvh border-r ${mode === 'desktop' ? 'glass' : 'glass-solid border-[var(--color-border)]'} flex flex-col`}>
+        <div className={`flex items-center gap-2 h-14 shrink-0 text-[var(--color-text)] ${rail ? 'justify-center' : 'px-5'}`}>
+          <Logo />
           {!rail && (
             <span className="font-[var(--font-display)] font-semibold tracking-tight text-[15px] flex-1 truncate">CodeCraft</span>
           )}
@@ -178,7 +178,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
               type="button"
               onClick={closeAll}
               aria-label="Close navigation"
-              className="p-1.5 -mr-1 rounded-md text-white/80 hover:text-white hover:bg-white/10"
+              className="p-1.5 -mr-1 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-white/70"
             >
               <X size={16} />
             </button>

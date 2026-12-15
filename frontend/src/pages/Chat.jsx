@@ -84,7 +84,7 @@ function Bubble({ msg }) {
       <div
         className={`max-w-[80%] rounded-lg px-3.5 py-2.5 text-sm ${
           isUser
-            ? 'bg-[var(--color-accent)] text-black'
+            ? 'bg-[var(--color-accent)] text-white'
             : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)]'
         }`}
       >
@@ -112,7 +112,7 @@ function Bubble({ msg }) {
         {isLong && (
           <button
             onClick={() => setCollapsed((c) => !c)}
-            className={`mt-1.5 flex items-center gap-1 text-xs hover:underline ${isUser ? 'text-black/70' : 'text-[var(--color-text-muted)]'}`}
+            className={`mt-1.5 flex items-center gap-1 text-xs hover:underline ${isUser ? 'text-white/75' : 'text-[var(--color-text-muted)]'}`}
           >
             {collapsed ? 'Show full message' : 'Show less'}
             {collapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
@@ -123,8 +123,8 @@ function Bubble({ msg }) {
           <Link
             to="/work"
             className={`mt-2 flex items-center gap-1.5 text-xs pt-2 border-t ${
-              isUser ? 'border-black/20' : 'border-[var(--color-border)]'
-            } ${isUser ? 'text-black/70' : 'text-[var(--color-text-muted)]'} hover:underline w-fit`}
+              isUser ? 'border-white/25' : 'border-[var(--color-border)]'
+            } ${isUser ? 'text-white/75' : 'text-[var(--color-text-muted)]'} hover:underline w-fit`}
           >
             <ListChecks size={12} />
             {liveTask.instruction}
@@ -592,7 +592,7 @@ export default function Chat({ scope = null }) {
           <button
             type="submit"
             disabled={!connected || busy || (!input.trim() && files.length === 0)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-[var(--color-accent)] text-black text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 transition shrink-0"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-[var(--color-accent)] text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 transition shrink-0"
           >
             <Send size={14} />
           </button>

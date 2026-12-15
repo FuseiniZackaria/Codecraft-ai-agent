@@ -3,22 +3,26 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Clock, AlertTriangle, MinusCircle } from 'lucide-react';
 
 /* ---------------------------------------------------------------------------
- * Coloured stat card: icon + label, big number, "More info" footer.
- * Colours are dark enough for white text; the orange card uses navy text.
+ * Stat card: a glass panel with a small tinted icon, label, big number and a
+ * quiet "More info" link. Colour is only in the icon, so the page stays calm.
  * ------------------------------------------------------------------------- */
 const KPI_TONES = {
-  navy: { bg: 'var(--color-brand)', fg: '#ffffff' },
-  green: { bg: 'var(--color-stat-green)', fg: '#ffffff' },
-  orange: { bg: 'var(--color-accent)', fg: 'var(--color-brand)' },
-  red: { bg: 'var(--color-stat-red)', fg: '#ffffff' },
+  navy: { fg: 'var(--color-accent)', tint: 'rgba(31, 58, 96, 0.10)' },
+  green: { fg: 'var(--color-success)', tint: 'rgba(46, 139, 98, 0.12)' },
+  orange: { fg: 'var(--color-warning)', tint: 'rgba(183, 121, 31, 0.12)' },
+  red: { fg: 'var(--color-danger)', tint: 'rgba(194, 69, 61, 0.11)' },
 };
 
 export function KpiCard({ tone = 'navy', icon: Icon, label, shortLabel, value, to, linkLabel = 'More info' }) {
-  const t = KPI_TONES[tone];
+  const t = KPI_TONES[tone] || KPI_TONES.navy;
   return (
-    <div className="rounded-lg shadow-sm overflow-hidden flex flex-col" style={{ background: t.bg, color: t.fg }}>
-      <div className="px-4 pt-3.5 flex items-center gap-2 text-sm font-medium opacity-95">
-        {Icon && <Icon size={16} />}
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden flex flex-col">
+      <div className="px-4 pt-4 flex items-center gap-2.5 text-sm text-[var(--color-text-muted)]">
+        {Icon && (
+          <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: t.tint, color: t.fg }}>
+            <Icon size={16} />
+          </span>
+        )}
         {shortLabel ? (
           <>
             <span className="truncate sm:hidden">{shortLabel}</span>
@@ -26,9 +30,9 @@ export function KpiCard({ tone = 'navy', icon: Icon, label, shortLabel, value, t
           </>
         ) : <span className="truncate">{label}</span>}
       </div>
-      <div className="px-4 pt-2 pb-4 font-[var(--font-display)] text-3xl sm:text-4xl font-semibold leading-none">{value}</div>
+      <div className="px-4 pt-3 pb-4 font-[var(--font-display)] text-3xl sm:text-4xl font-semibold leading-none text-[var(--color-text)]">{value}</div>
       {to && (
-        <Link to={to} className="mt-auto px-4 py-2 text-xs font-medium flex items-center justify-end gap-1.5 bg-black/15 hover:bg-black/25 transition-colors" style={{ color: t.fg }}>
+        <Link to={to} className="mt-auto px-4 py-2.5 text-xs font-medium flex items-center justify-end gap-1.5 border-t border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-accent)] hover:bg-white/50 transition-colors">
           {linkLabel} <ArrowRight size={13} />
         </Link>
       )}
@@ -41,10 +45,10 @@ export function KpiCard({ tone = 'navy', icon: Icon, label, shortLabel, value, t
  * icon + label + count, so colour is never the only cue. Hover a segment.
  * ------------------------------------------------------------------------- */
 const STATUS = [
-  { key: 'done', label: 'Done', color: '#10b981', icon: CheckCircle2 },
-  { key: 'pending_approval', label: 'Waiting for you', color: '#f59e0b', icon: Clock },
-  { key: 'failed', label: 'Failed', color: '#ef4444', icon: AlertTriangle },
-  { key: 'other', label: 'Other', hint: 'pending or rejected', color: '#9ca3af', icon: MinusCircle },
+  { key: 'done', label: 'Done', color: '#3a9a6e', icon: CheckCircle2 },
+  { key: 'pending_approval', label: 'Waiting for you', color: '#d3a24a', icon: Clock },
+  { key: 'failed', label: 'Failed', color: '#cf6a62', icon: AlertTriangle },
+  { key: 'other', label: 'Other', hint: 'pending or rejected', color: '#b7c0cc', icon: MinusCircle },
 ];
 
 export function TaskStatusBar({ counts }) {
@@ -216,7 +220,7 @@ export function RecentTasksTable({ tasks, StatusPill }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="bg-[var(--color-brand)] text-white text-left">
+          <tr className="text-left text-xs uppercase tracking-wide text-[var(--color-text-muted)] border-b border-[var(--color-border)]">
             <th className="px-4 py-2.5 font-semibold">Task</th>
             <th className="px-4 py-2.5 font-semibold hidden sm:table-cell">Agent</th>
             <th className="px-4 py-2.5 font-semibold">Status</th>

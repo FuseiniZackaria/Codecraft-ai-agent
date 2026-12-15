@@ -66,7 +66,7 @@ export default function SetupChecklist({ onNavigate, showTitle = true }) {
                       <Link
                         to={step.to}
                         onClick={onNavigate}
-                        className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md ${isNext ? 'bg-[var(--color-accent)] text-black' : 'border border-[var(--color-border)] text-[var(--color-text)]'}`}
+                        className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md ${isNext ? 'bg-[var(--color-accent)] text-white' : 'border border-[var(--color-border)] text-[var(--color-text)]'}`}
                       >
                         {step.skipped ? 'Do it now' : 'Go'} <ArrowRight size={12} />
                       </Link>

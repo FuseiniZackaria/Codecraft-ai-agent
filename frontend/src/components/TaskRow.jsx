@@ -47,9 +47,6 @@ export default function TaskRow({ task, expanded, onToggle, liveNarration, rende
         className={`w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 px-4 py-3 text-left ${isExpandable ? 'cursor-pointer hover:bg-[var(--color-surface-2)]/40' : 'cursor-default'} transition-colors`}
       >
         <div className="min-w-0 flex-1 flex items-center gap-2">
-          {!task.read && (
-            <span className="w-2 h-2 rounded-full bg-[var(--color-accent)] shrink-0" title="Unread" />
-          )}
           {selectable && (
             <input
               type="checkbox"
@@ -66,12 +63,9 @@ export default function TaskRow({ task, expanded, onToggle, liveNarration, rende
             />
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-sm break-words">{task.instruction}</div>
+            <div className={`text-sm break-words ${task.read ? '' : 'font-semibold'}`}>{task.instruction}{!task.read && <span className="sr-only"> (unread)</span>}</div>
             {liveNarration ? (
               <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="relative flex h-1.5 w-1.5 shrink-0">
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
-                </span>
                 <div className="text-[11px] text-[var(--color-text)] italic truncate">{liveNarration}</div>
               </div>
             ) : (

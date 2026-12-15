@@ -15,7 +15,7 @@ const cardCls = 'bg-[var(--color-surface)] border border-[var(--color-border)] r
 const btnCls =
   'px-3 py-1.5 text-xs bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md hover:bg-[var(--color-surface-3)] flex items-center gap-1.5 disabled:opacity-50';
 const primaryCls =
-  'px-4 py-2 text-sm bg-[var(--color-accent)] text-black rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium';
+  'px-4 py-2 text-sm bg-[var(--color-accent)] text-white rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium';
 
 function errorText(err) {
   return err.details?.length ? `${err.message}\n• ${err.details.join('\n• ')}` : err.message;

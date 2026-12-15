@@ -1,22 +1,10 @@
-import { useState } from 'react';
+import Logo from './Logo';
 
-// Ian's picture: frontend/public/ian.webp (256x256; replace that file and bump ?v= to change it).
-// If the picture is missing or can't load, the first letter of his name shows instead.
-export const IAN_IMAGE = '/ian.webp?v=1';
-
-export default function IanAvatar({ name = 'Ian', className = '', letterClassName = '' }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return <span className={`font-[var(--font-display)] font-bold ${letterClassName}`}>{name.charAt(0)}</span>;
-  }
+// Ian's picture is the CodeCraft logo, sized to fit the round frame around it.
+export default function IanAvatar({ size = 22 }) {
   return (
-    <img
-      src={IAN_IMAGE}
-      alt=""
-      aria-hidden="true"
-      draggable="false"
-      onError={() => setFailed(true)}
-      className={`w-full h-full rounded-full object-cover ${className}`}
-    />
+    <span className="w-full h-full rounded-full flex items-center justify-center" aria-hidden="true">
+      <Logo size={size} />
+    </span>
   );
 }

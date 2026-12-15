@@ -148,7 +148,7 @@ function NewMessage({ onQueued }) {
             </>
           )}
         </div>
-        <button type="submit" disabled={busy} className="px-3 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
+        <button type="submit" disabled={busy} className="px-3 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">
           {busy ? <Loader2 size={14} className="animate-spin" /> : 'Queue'}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="px-2 py-2 text-sm text-[var(--color-text-muted)]">Cancel</button>
@@ -306,8 +306,7 @@ export default function WhatsAppInbox() {
                   <span className="text-[10px] text-[var(--color-text-muted)] shrink-0">{time(c.lastAt)}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {c.unanswered && <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-accent)] shrink-0" title="Waiting for a reply" />}
-                  <span className="text-xs text-[var(--color-text-muted)] truncate">{c.lastDirection === 'out' ? 'You: ' : ''}{c.lastMessage}</span>
+                  <span className={`text-xs truncate ${c.unanswered ? 'text-[var(--color-text)] font-semibold' : 'text-[var(--color-text-muted)]'}`} title={c.unanswered ? 'Waiting for a reply' : undefined}>{c.lastDirection === 'out' ? 'You: ' : ''}{c.lastMessage}</span>
                 </div>
               </button>
             ))
@@ -376,7 +375,7 @@ export default function WhatsAppInbox() {
                 <button
                   type="submit"
                   disabled={sending || !text.trim()}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50"
                 >
                   {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Send
                 </button>

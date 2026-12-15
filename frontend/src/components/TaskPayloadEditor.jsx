@@ -231,7 +231,7 @@ export default function TaskPayloadEditor({ task }) {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-black disabled:opacity-50"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-white disabled:opacity-50"
           >
             <Save size={13} />
             {saving ? 'Saving…' : 'Save changes'}

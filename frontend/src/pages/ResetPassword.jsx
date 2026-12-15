@@ -67,7 +67,7 @@ export default function ResetPassword({ mode = 'reset' }) {
   }
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-[var(--color-bg)] text-[var(--color-text)] font-[var(--font-body)] px-4 py-6">
+    <div className="min-h-dvh flex items-center justify-center text-[var(--color-text)] font-[var(--font-body)] px-4 py-6">
       <div className="w-full max-w-sm">
         <div className="flex items-center justify-center gap-2 mb-8">
           <Logo />
@@ -91,7 +91,7 @@ export default function ResetPassword({ mode = 'reset' }) {
               </p>
               <a
                 href="/"
-                className="w-full flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110"
+                className="w-full flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110"
               >
                 {invite ? 'Go to sign in' : 'Request a new reset link'}
               </a>
@@ -138,7 +138,7 @@ export default function ResetPassword({ mode = 'reset' }) {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110 disabled:opacity-50 mt-2"
+                  className="w-full flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50 mt-2"
                 >
                   <KeyRound size={14} />
                   {busy ? 'Saving…' : invite ? 'Create password' : 'Update password'}

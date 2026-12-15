@@ -2,28 +2,35 @@
 @plugin "@tailwindcss/typography";
 
 @theme {
-  /* Palette - matches the codecraft-wheat.vercel.app marketing site: white
-     surfaces, dark navy text, orange accent. */
-  --color-bg: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-2: #f5f6f8;
-  --color-border: #e5e7eb;
-  --color-text: #0f1b2e;
-  --color-text-muted: #6b7280;
-  --color-accent: #f5811f;
-  --color-accent-dim: #fdecd8;
-  /* Brand bar + sidebar (dashboard layout) */
-  --color-brand: #0f1b2e;
-  --color-brand-2: #1b2a44;
-  --color-sidebar: #f4f5f7;
-  --color-sidebar-heading: #e7e9ee;
-  --color-card-header: #f7f8fa;
-  /* Stat cards: dark enough for white text (orange card uses navy text) */
-  --color-stat-green: #047857;
-  --color-stat-red: #b91c1c;
-  --color-success: #10b981;
-  --color-danger: #ef4444;
-  --color-warning: #f59e0b;
+  /* Palette - quiet "glass" look: a pale blue-grey backdrop, see-through
+     white panels, navy text and a calm navy for buttons and highlights.
+     Colour is kept for meaning only (done / waiting / failed). The logo keeps
+     its own orange (Logo.jsx). */
+  --color-bg: #edf1f6;
+  --color-surface: rgba(255, 255, 255, 0.68);
+  --color-surface-2: rgba(238, 243, 249, 0.72);
+  --color-surface-3: rgba(224, 231, 241, 0.85);
+  --color-border: rgba(20, 33, 58, 0.09);
+  --color-text: #14213a;
+  --color-text-muted: #5d6a7e;
+  --color-accent: #1f3a60;
+  --color-accent-dim: #e1e8f2;
+  /* Navy: dark tooltips, primary buttons */
+  --color-brand: #14213a;
+  --color-brand-2: #24365a;
+  --color-sidebar: rgba(255, 255, 255, 0.55);
+  --color-sidebar-heading: rgba(20, 33, 58, 0.05);
+  --color-card-header: rgba(255, 255, 255, 0.45);
+  --color-stat-green: #2e7d5b;
+  --color-stat-red: #a8433d;
+  --color-success: #2e8b62;
+  --color-danger: #c2453d;
+  --color-warning: #b7791f;
+
+  /* Softer, rounder corners for the glass panels */
+  --radius-md: 0.5rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
 
   /* Type */
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
@@ -42,10 +49,64 @@ body,
 }
 
 body {
-  background: var(--color-bg);
+  /* The backdrop the glass panels sit on: a soft, low-contrast blue-grey
+     wash, lighter at the top left. Deliberately plain - no glows. */
+  background:
+    radial-gradient(1100px 700px at 8% -10%, #f8fafd 0%, rgba(248, 250, 253, 0) 60%),
+    radial-gradient(900px 650px at 100% 110%, #d5e0ed 0%, rgba(213, 224, 237, 0) 60%),
+    linear-gradient(160deg, #eef2f7 0%, #e5ebf3 50%, #dfe6ef 100%);
+  background-color: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Glass ----------
+   Panels (see-through white) get a faint top highlight and soft shadow, so
+   they read as glass on the backdrop. Kept in a layer so any shadow a
+   component sets itself still wins. */
+@layer components {
+  :is([class^="bg-[var(--color-surface)]"], [class*=" bg-[var(--color-surface)]"])[class*="rounded"] {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.75),
+      0 1px 2px rgba(20, 33, 58, 0.04),
+      0 10px 30px -18px rgba(20, 33, 58, 0.18);
+  }
+}
+
+/* Anything that floats over other content (menus, pop-ups, sticky bars)
+   needs a frosted, more solid panel or the text behind would show through.
+   Blur is only used here and on .glass - not on every card - so phones stay
+   smooth. */
+:is([class^="bg-[var(--color-surface)]"], [class*=" bg-[var(--color-surface)]"],
+    [class^="bg-[var(--color-surface-2)]"], [class*=" bg-[var(--color-surface-2)]"]):is(.absolute, .fixed, .sticky) {
+  background-color: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* Dialogs: the panel inside a full-screen overlay is near-solid frosted white,
+   so it doesn't turn grey over the dimmed page. */
+.fixed.inset-0 > :is([class^="bg-[var(--color-surface)]"], [class*=" bg-[var(--color-surface)]"]) {
+  background-color: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+/* Frosted glass for the big layers: sidebar, top bar, Ian's panel, dialogs. */
+.glass {
+  background-color: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+.glass-solid {
+  background-color: rgba(255, 255, 255, 0.93);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-solid { background-color: rgba(255, 255, 255, 0.92); }
 }
 
 /* Below iPhone's zoom-on-focus threshold the OS zooms the viewport in on any
@@ -61,7 +122,7 @@ body {
 
 ::selection {
   background: var(--color-accent);
-  color: #0a0a0b;
+  color: #ffffff;
 }
 
 ::-webkit-scrollbar {
@@ -105,25 +166,23 @@ body {
   --tw-prose-quotes: var(--color-text-muted);
   --tw-prose-quote-borders: var(--color-accent);
 }
-/* Same markdown rendering, tuned for the bright accent-colored user chat
-   bubble (black text on orange) instead of the dark surface background the
-   variant above assumes - reusing prose-codecraft's muted-gray tones there
-   would be nearly unreadable on an orange background. */
+/* Same markdown rendering, tuned for the navy user chat bubble (white text
+   on navy) - prose-codecraft's grey tones would be unreadable there. */
 .prose-codecraft-on-accent {
-  --tw-prose-body: rgba(0, 0, 0, 0.85);
-  --tw-prose-headings: #000;
-  --tw-prose-bold: #000;
-  --tw-prose-links: #000;
-  --tw-prose-bullets: rgba(0, 0, 0, 0.5);
-  --tw-prose-hr: rgba(0, 0, 0, 0.2);
-  --tw-prose-th-borders: rgba(0, 0, 0, 0.2);
-  --tw-prose-td-borders: rgba(0, 0, 0, 0.2);
-  --tw-prose-code: #000;
-  --tw-prose-quotes: rgba(0, 0, 0, 0.7);
-  --tw-prose-quote-borders: rgba(0, 0, 0, 0.4);
+  --tw-prose-body: rgba(255, 255, 255, 0.92);
+  --tw-prose-headings: #fff;
+  --tw-prose-bold: #fff;
+  --tw-prose-links: #fff;
+  --tw-prose-bullets: rgba(255, 255, 255, 0.6);
+  --tw-prose-hr: rgba(255, 255, 255, 0.25);
+  --tw-prose-th-borders: rgba(255, 255, 255, 0.25);
+  --tw-prose-td-borders: rgba(255, 255, 255, 0.25);
+  --tw-prose-code: #fff;
+  --tw-prose-quotes: rgba(255, 255, 255, 0.8);
+  --tw-prose-quote-borders: rgba(255, 255, 255, 0.4);
 }
 .prose-codecraft-on-accent code {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.15);
   padding: 0.15em 0.4em;
   border-radius: 4px;
   font-size: 0.85em;
@@ -203,7 +262,7 @@ body {
   color: var(--color-text);
 }
 .cc-loader__craft {
-  color: var(--color-accent);
+  color: #f26522; /* the logo's orange */
 }
 .cc-loader__label {
   font-size: 12px;
@@ -253,10 +312,16 @@ body {
   text-shadow: none; font-size: 12px; border-radius: 6px; padding: 5px 12px;
   border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text);
 }
-.driver-popover.cc-tour .driver-popover-next-btn { background: var(--color-accent); border-color: var(--color-accent); color: #000; font-weight: 600; }
+.driver-popover.cc-tour .driver-popover-next-btn { background: var(--color-accent); border-color: var(--color-accent); color: #fff; font-weight: 600; }
 .driver-popover.cc-tour .cc-tour-skip { border: none !important; background: none !important; color: var(--color-text-muted) !important; padding-left: 0 !important; margin-right: auto; }
 .driver-popover.cc-tour .driver-popover-close-btn { color: var(--color-text-muted); }
 .driver-popover.cc-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--color-surface); }
 .driver-popover.cc-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--color-surface); }
 .driver-popover.cc-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--color-surface); }
 .driver-popover.cc-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--color-surface); }
+
+/* Dimmed backdrops behind dialogs and the phone menu: a soft navy tint
+   instead of heavy black. */
+.fixed.inset-0:is(.bg-black\/30, .bg-black\/40, .bg-black\/50, .bg-black\/60) {
+  background-color: rgba(20, 33, 58, 0.28);
+}

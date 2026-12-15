@@ -8,8 +8,7 @@ function StatColumn({ label, value, urgent }) {
   return (
     <div className="min-w-0 px-3 sm:px-5 py-3 sm:py-0 border-t sm:border-t-0 sm:border-l border-[var(--color-border)] [&:nth-child(-n+2)]:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0 sm:first:border-l-0 sm:first:pl-0">
       <div className="flex items-baseline gap-2">
-        <span className="font-[var(--font-display)] text-3xl sm:text-4xl font-semibold text-[var(--color-text)]">{value}</span>
-        {urgent && value > 0 && <span className="w-2 h-2 rounded-full bg-[var(--color-danger)]" />}
+        <span className={`font-[var(--font-display)] text-3xl sm:text-4xl font-semibold ${urgent && value > 0 ? 'text-[var(--color-danger)]' : 'text-[var(--color-text)]'}`}>{value}</span>
       </div>
       <div className="text-sm text-[var(--color-text-muted)] mt-1 truncate">{label}</div>
     </div>

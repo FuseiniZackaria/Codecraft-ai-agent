@@ -28,7 +28,7 @@ export default function HelpMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-label="Help"
         aria-expanded={open}
-        className="p-2 rounded-md text-white/80 hover:text-white hover:bg-white/10"
+        className="p-2 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]"
       >
         <HelpCircle size={18} />
       </button>

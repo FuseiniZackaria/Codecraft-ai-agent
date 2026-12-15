@@ -83,7 +83,7 @@ export default function Dashboard() {
       </div>
 
       {pending.length > 0 && (
-        <div className="mb-5 rounded-lg border border-[var(--color-warning)]/40 bg-[var(--color-warning)]/10 px-4 py-3 flex items-center gap-3 flex-wrap">
+        <div className="mb-5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 flex items-center gap-3 flex-wrap">
           <Clock size={16} className="text-[var(--color-warning)] shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-medium">{pending.length} action{pending.length > 1 ? 's' : ''} waiting on you</div>

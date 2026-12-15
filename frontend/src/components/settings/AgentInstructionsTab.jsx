@@ -294,7 +294,7 @@ export default function AgentInstructionsTab() {
         )}
         <div className="flex items-center gap-3 flex-wrap">
           <button type="button" onClick={save} disabled={saving || (!dirty && source === 'saved')}
-            className="px-4 py-2 text-sm bg-[var(--color-accent)] text-black rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium">
+            className="px-4 py-2 text-sm bg-[var(--color-accent)] text-white rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium">
             <Save size={14} /> {saving ? 'Saving…' : 'Save as new version'}
           </button>
           {dirty && !savedMsg && <span className="text-xs text-amber-500">Unsaved changes</span>}

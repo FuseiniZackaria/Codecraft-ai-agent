@@ -169,7 +169,7 @@ export default function DocumentsTab() {
         <input ref={uploadInput} type="file" multiple accept={accept} className="hidden"
           onChange={(e) => { const files = [...(e.target.files || [])]; e.target.value = ''; if (files.length) uploadFiles(files); }} />
         <button type="button" disabled={busy === 'upload'} onClick={() => uploadInput.current?.click()}
-          className="px-4 py-2 text-sm bg-[var(--color-accent)] text-black rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium">
+          className="px-4 py-2 text-sm bg-[var(--color-accent)] text-white rounded-md hover:opacity-90 disabled:opacity-50 flex items-center gap-2 font-medium">
           {busy === 'upload' ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {busy === 'upload' ? 'Uploading…' : 'Choose files'}
         </button>
         <p className="text-[11px] text-[var(--color-text-muted)] mt-3">

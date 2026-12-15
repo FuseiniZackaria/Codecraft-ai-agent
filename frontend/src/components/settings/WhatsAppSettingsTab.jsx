@@ -115,7 +115,7 @@ export default function WhatsAppSettingsTab() {
       </div>
 
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-black disabled:opacity-50">
+        <button type="submit" disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent)] text-white disabled:opacity-50">
           {busy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
         </button>
         {notice && <span className={`text-sm ${notice.ok ? 'text-emerald-600' : 'text-[var(--color-danger)]'}`}>{notice.text}</span>}

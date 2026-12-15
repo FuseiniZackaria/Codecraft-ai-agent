@@ -282,7 +282,7 @@ export default function DepartmentWorkspace({ departmentKey }) {
           <button
             onClick={() => handleSubmit()}
             disabled={!input.trim() || !connected || busy}
-            className="ml-auto flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[var(--color-accent)] text-black text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 transition shrink-0"
+            className="ml-auto flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[var(--color-accent)] text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 transition shrink-0"
           >
             <Play size={13} />
             {busy ? 'Running…' : 'Run'}
@@ -350,10 +350,7 @@ export default function DepartmentWorkspace({ departmentKey }) {
       {(busy && selectedAgent === 'auto' && (activeTool || assistantReply)) && (
         <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm">
           {activeTool && (
-            <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] mb-1.5">
-              <span className="relative flex h-1.5 w-1.5 shrink-0">
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
-              </span>
+            <div className="text-xs text-[var(--color-text-muted)] mb-1.5">
               Running {activeTool}…
             </div>
           )}

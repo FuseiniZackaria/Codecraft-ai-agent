@@ -48,7 +48,7 @@ function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, dang
             className={`text-xs font-medium px-3 py-1.5 rounded-md ${
               danger
                 ? 'bg-[var(--color-danger)] text-white hover:brightness-110'
-                : 'bg-[var(--color-accent)] text-black hover:brightness-110'
+                : 'bg-[var(--color-accent)] text-white hover:brightness-110'
             }`}
           >
             {confirmLabel}
@@ -331,7 +331,7 @@ function AddAdminForm({ onAdded }) {
         <button
           type="submit"
           disabled={busy}
-          className="flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-black hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={14} />
           {busy ? 'Adding...' : 'Send invite'}

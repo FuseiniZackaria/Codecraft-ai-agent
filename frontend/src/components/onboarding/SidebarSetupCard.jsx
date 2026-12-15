@@ -20,7 +20,7 @@ export default function SidebarSetupCard({ rail = false, onOpen }) {
           className="relative h-10 w-10 mx-auto flex items-center justify-center rounded-md text-[var(--color-accent)] hover:bg-white/70"
         >
           <ListChecks size={16} strokeWidth={1.75} />
-          <span className="absolute -top-0.5 -right-0.5 text-[9px] font-semibold rounded-full bg-[var(--color-accent)] text-black px-1">{status.doneCount}/{status.total}</span>
+          <span className="absolute -top-0.5 -right-0.5 text-[9px] font-semibold rounded-full bg-[var(--color-accent)] text-white px-1">{status.doneCount}/{status.total}</span>
         </button>
       </div>
     );

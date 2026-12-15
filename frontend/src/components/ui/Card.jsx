@@ -25,7 +25,7 @@ export function PageHeader({ icon: Icon, title, subtitle, actions }) {
 export function HeaderButton({ as: As = 'button', variant = 'primary', icon: Icon, children, className = '', ...props }) {
   const styles = {
     primary: 'bg-[var(--color-brand)] text-white hover:bg-[var(--color-brand-2)]',
-    accent: 'bg-[var(--color-accent)] text-[var(--color-brand)] hover:brightness-95',
+    accent: 'bg-[var(--color-accent)] text-white hover:brightness-95',
     ghost: 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-2)]',
   }[variant];
   return (
