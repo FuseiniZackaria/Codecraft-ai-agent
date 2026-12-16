@@ -243,7 +243,9 @@ app.use('/api/video', requireAuth, requireRole('admin'), require('./api/videoRou
 app.use('/api/clients', requireAuth, requireRole('admin'), require('./api/clientsRoutes'));
 // Signed links to one generated file (e.g. a cover image in chat): the signature is the permission (core/fileLinks.js).
 app.get('/files/:projectId/*', require('./core/fileLinks').serveSignedFile);
-app.get('/health', (req, res) => res.json({ status: 'ok', plugins: loadedPlugins }));
+// Public liveness check (also the keep-alive's target): just "ok", nothing about
+// the setup. The loaded plugins are in the startup log instead.
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 // Every route that doesn't exist ends here (only these count for the scanner alert).
 app.use(security.notFoundHandler);
