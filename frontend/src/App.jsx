@@ -35,7 +35,7 @@ import { supabase } from './services/supabaseClient';
 import ResetPassword from './pages/ResetPassword';
 import TabbedLayout from './components/nav/TabbedLayout';
 import LoadingScreen from './components/LoadingScreen';
-import { REDIRECTS } from './components/nav/navConfig';
+import { REDIRECTS, isKnownPath } from './components/nav/navConfig';
 
 /** Redirect an old URL to its new location, keeping ?query (e.g. ?connected= after a Google sign-in) and #hash. */
 function RedirectKeepingQuery({ to }) {
@@ -52,7 +52,10 @@ export default function App() {
   const authLoading = useStore((s) => s.authLoading);
   const connectionError = useStore((s) => s.connectionError);
   const tasks = useStore((s) => s.tasks);
-  const pendingCount = tasks.filter((t) => t.status === 'pending_approval').length;
+  const { pathname } = useLocation();
+  // Only count real tasks: before sign-in the store holds demo data, which
+  // showed a misleading "(2) CodeCraft" tab title on the login screen.
+  const pendingCount = user ? tasks.filter((t) => t.status === 'pending_approval').length : 0;
   const backoffRef = useRef(60_000);
 
     const [passwordRecovery, setPasswordRecovery] = useState(false);
@@ -193,6 +196,11 @@ export default function App() {
     // Expired / already-used invite link.
     if (window.location.pathname === '/set-password') {
       return <ResetPassword mode="invite" />;
+    }
+    // Unknown addresses get a real "Page not found"; real pages (e.g. /home,
+    // /dashboard, /admin) still ask the visitor to sign in first.
+    if (!isKnownPath(pathname)) {
+      return <NotFound standalone />;
     }
     return <Login />;
   }

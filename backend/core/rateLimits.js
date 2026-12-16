@@ -84,4 +84,18 @@ const loginLimiter = rateLimit({
   handler: reportingHandler('sign-in'),
 });
 
-module.exports = { generalApiLimiter, goalSubmissionLimiter, webhookLimiter, teamMutationLimiter, loginLimiter };
+/**
+ * Sending email sign-in codes, per connection (IP). Separate from loginLimiter
+ * so asking for codes doesn't use up someone's password attempts. Each email
+ * also has its own cooldown and hourly cap (core/security/accounts.js).
+ */
+const loginCodeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many sign-in codes requested from this connection - please wait 15 minutes and try again.' },
+  handler: reportingHandler('sign-in code'),
+});
+
+module.exports = { generalApiLimiter, goalSubmissionLimiter, webhookLimiter, teamMutationLimiter, loginLimiter, loginCodeLimiter };

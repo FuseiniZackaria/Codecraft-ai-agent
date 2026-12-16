@@ -117,4 +117,22 @@ export const REDIRECTS = {
   '/outreach': '/departments/sales/outreach',
   '/research': '/departments/strategy/research',
   '/briefing-dashboard': '/departments/strategy/intelligence',
+  '/dashboard': '/home',
+  '/admin': '/settings',
 };
+
+// Sections of the signed-in app (each also covers the pages under it).
+const APP_SECTIONS = ['/home', '/chat', '/work', '/toolbox', '/settings', '/departments'];
+// Pages that work before sign-in.
+const PUBLIC_PAGES = ['/login', '/reset-password', '/set-password'];
+
+/**
+ * True when `pathname` is a real page of the app (or an old URL that
+ * redirects to one). Signed-out visitors to a real page see Sign in;
+ * anything else gets "Page not found".
+ */
+export function isKnownPath(pathname = '/') {
+  const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (p === '/' || PUBLIC_PAGES.includes(p) || Object.prototype.hasOwnProperty.call(REDIRECTS, p)) return true;
+  return APP_SECTIONS.some((s) => p === s || p.startsWith(`${s}/`));
+}

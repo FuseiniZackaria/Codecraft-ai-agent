@@ -254,6 +254,8 @@ app.listen(config.port, () => {
   // Reload account locks (a restart frees nobody) and start the 90-day event cleanup.
   security.init().catch((err) => console.warn(`[security] startup failed: ${err.message}`));
   require('./core/whatsapp/outbox').start();
+  // On Render's free tier: ping our own /health so the server never falls asleep.
+  require('./core/keepAlive').start();
 });
 
 module.exports = app;

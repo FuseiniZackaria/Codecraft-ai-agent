@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { LogIn, Mail, KeyRound, AlertCircle, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { LogIn, Mail, KeyRound, AlertCircle, ShieldCheck, Loader2 } from 'lucide-react';
 import Logo from '../components/Logo';
 import PasswordInput from '../components/PasswordInput';
 import { supabase } from '../services/supabaseClient';
@@ -29,6 +29,28 @@ export default function Login() {
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState('');
 
+  // The server sleeps when nobody has used it for a while and takes up to a
+  // minute to wake. Check it as soon as the page opens (the same shared
+  // /public-config request the app already makes) and say so if it's slow,
+  // so nobody stares at a frozen page.
+  const [server, setServer] = useState('checking'); // checking | slow | ready | down
+  useEffect(() => {
+    let settled = false;
+    const slow = setTimeout(() => { if (!settled) setServer('slow'); }, 2500);
+    api.getPublicConfig()
+      .then(() => { settled = true; setServer('ready'); })
+      .catch(() => { settled = true; setServer('down'); });
+    return () => clearTimeout(slow);
+  }, []);
+  // A sign-in that takes more than a few seconds is almost always the server waking up.
+  const [busySlow, setBusySlow] = useState(false);
+  useEffect(() => {
+    if (!busy) { setBusySlow(false); return undefined; }
+    const t = setTimeout(() => setBusySlow(true), 4000);
+    return () => clearTimeout(t);
+  }, [busy]);
+  const waking = 'Waking up the server…';
+
   // Email code sign-in: Supabase emails a one-time code. shouldCreateUser:false
   // means only existing (invited) accounts can sign in this way - it never
   // creates new accounts.
@@ -38,6 +60,16 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
+      // Through the CodeCraft server, which limits how often codes can be sent.
+      const { status, body } = await api.sendEmailCode(email.trim());
+      if (status === 200) {
+        setCodeSent(true);
+        return;
+      }
+      if (!(status === 404 || (status === 503 && body.code === 'login_not_configured'))) { // 404: an older server without this route
+        throw new Error(body.error || "Couldn't send the code. Please try again.");
+      }
+      // The server isn't set up for this yet: ask Supabase directly, as before.
       const { error: otpError } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: { shouldCreateUser: false },
@@ -66,10 +98,25 @@ export default function Login() {
     if (!/^\d{6,10}$/.test(token)) return setError('Enter the code from the email.');
     setBusy(true);
     setError(null);
+    setLocked(null);
     try {
+      // Checked by the CodeCraft server, so wrong codes count like wrong passwords.
+      const { status, body } = await api.verifyEmailCode(email.trim(), token);
+      if (status === 200 && body.access_token) {
+        const { error: sessionError } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
+        if (sessionError) throw sessionError;
+        return; // App.jsx picks up the new session via onAuthStateChange.
+      }
+      if (status === 429 && body.code === 'account_locked') {
+        setLocked({ message: body.message, support: body.support });
+        return;
+      }
+      if (!(status === 404 || (status === 503 && body.code === 'login_not_configured'))) { // 404: an older server without this route
+        throw new Error(body.error || 'Sign-in failed. Please try again.');
+      }
+      // The server isn't set up for this yet: check the code with Supabase directly, as before.
       const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' });
       if (verifyError) throw verifyError;
-      // App.jsx picks up the new session via onAuthStateChange.
     } catch (err) {
       setError(/expired|invalid/i.test(err.message || '')
         ? 'That code is wrong or has expired. Check the latest email or send a new code.'
@@ -178,6 +225,19 @@ export default function Login() {
           </div>
         )}
 
+        {(server === 'slow' || server === 'down') && (
+          <div role="status" className="mb-4 flex items-start gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm">
+            {server === 'slow'
+              ? <Loader2 size={16} className="mt-0.5 shrink-0 animate-spin text-[var(--color-accent)]" />
+              : <AlertCircle size={16} className="mt-0.5 shrink-0 text-[var(--color-warning)]" />}
+            <span className="flex-1 min-w-0">
+              {server === 'slow'
+                ? 'Waking up the server. The first visit after a quiet spell can take up to a minute - you can fill in your details meanwhile.'
+                : "Can't reach the CodeCraft server right now. It may still be starting - wait a minute, then try signing in."}
+            </span>
+          </div>
+        )}
+
         <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
           {mode === 'code' ? (
             <>
@@ -207,7 +267,7 @@ export default function Login() {
                       className="w-full flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50 mt-2"
                     >
                       <Mail size={14} />
-                      {busy ? 'Sending…' : 'Send code'}
+                      {busy ? (busySlow ? waking : 'Sending…') : 'Send code'}
                     </button>
                   </form>
                 </>
@@ -232,13 +292,22 @@ export default function Login() {
                       />
                     </div>
                     {error && <div className="text-xs text-[var(--color-danger)]">{error}</div>}
+                    {locked && (
+                      <div role="status" className="flex items-start gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-sm">
+                        <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[var(--color-accent)]" />
+                        <div className="min-w-0">
+                          <div>{locked.message}</div>
+                          {locked.support && <div className="mt-1 text-xs text-[var(--color-text-muted)] break-words">Contact: {locked.support}</div>}
+                        </div>
+                      </div>
+                    )}
                     <button
                       type="submit"
                       disabled={busy}
                       className="w-full flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50 mt-2"
                     >
                       <LogIn size={14} />
-                      {busy ? 'Checking…' : 'Sign in'}
+                      {busy ? (busySlow ? waking : 'Checking…') : 'Sign in'}
                     </button>
                     <button
                       type="button"
@@ -299,7 +368,7 @@ export default function Login() {
                     className="w-full flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50 mt-2"
                   >
                     <Mail size={14} />
-                    {busy ? 'Sending…' : 'Send reset link'}
+                    {busy ? (busySlow ? waking : 'Sending…') : 'Send reset link'}
                   </button>
                   <button
                     type="button"
@@ -362,7 +431,7 @@ export default function Login() {
               className="w-full flex items-center justify-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md bg-[var(--color-accent)] text-white hover:brightness-110 disabled:opacity-50 mt-2"
             >
               <LogIn size={14} />
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy ? (busySlow ? waking : 'Signing in…') : 'Sign in'}
             </button>
 
             <button

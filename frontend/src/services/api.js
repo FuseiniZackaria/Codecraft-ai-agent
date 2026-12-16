@@ -3,6 +3,9 @@ import { supabase } from './supabaseClient';
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 const BROWSER_TOKEN = import.meta.env.VITE_BROWSER_EXTENSION_TOKEN || null;
 
+// One shared /public-config request per page load (see getPublicConfig).
+let publicConfigPromise = null;
+
 // --- Session-wide "stop background work" flags ---
 // Once an auth check fails, the shell is responsible for signing the user
 // out and routing to Login - we don't want every polling caller to keep
@@ -141,6 +144,9 @@ export const api = {
   // Sign-in through the backend (failed logins are counted and can lock an account).
   login: (email, password) => publicPost('/auth/login', { email, password }),
   forgotPassword: (email) => publicPost('/auth/forgot-password', { email }),
+  // Email sign-in codes through the backend (rate-limited; wrong codes count like wrong passwords).
+  sendEmailCode: (email) => publicPost('/auth/email-code', { email }),
+  verifyEmailCode: (email, code) => publicPost('/auth/email-code/verify', { email, code }),
   getDashboardSummary: () => request('/dashboard/summary'),
   getMe: () => request('/me'),
   getAgents: () => request('/agents'),
@@ -206,10 +212,21 @@ export const api = {
     return { type: 'done', task_ids: [] };
   },
   getAssistantUsage: () => request('/assistant/usage'),
-  getPublicConfig: async () => {
-    const res = await fetch(`${BASE_URL}/public-config`);
-    if (!res.ok) throw new Error(`Public config failed: ${res.status}`);
-    return res.json();
+  // Fetched once per page load and shared: every caller gets the same promise.
+  // A failed fetch is forgotten so the next caller can try again.
+  getPublicConfig: () => {
+    if (!publicConfigPromise) {
+      publicConfigPromise = fetch(`${BASE_URL}/public-config`)
+        .then((res) => {
+          if (!res.ok) throw new Error(`Public config failed: ${res.status}`);
+          return res.json();
+        })
+        .catch((err) => {
+          publicConfigPromise = null;
+          throw err;
+        });
+    }
+    return publicConfigPromise;
   },
   getGmailStatus: () => request('/composio/gmail/status'),
   getRedditStatus: () => request('/composio/reddit/status'),

@@ -114,5 +114,6 @@ module.exports = [
   'tests/computer-helper.test.js',
   'tests/whatsapp-owner-context.test.js',
   'tests/security-alerts.test.js',
+  'tests/auth-limits.test.js',
   'tests/sales-progress.test.js',
 ];

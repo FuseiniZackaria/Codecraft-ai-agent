@@ -22,6 +22,8 @@ const hooks = {
   lookup: null, // async (email) => boolean
   signIn: null, // async (email, password) => { data, error }
   sendReset: null, // async (email, redirectTo) => { error }
+  sendCode: null, // async (email) => { error }
+  verifyCode: null, // async (email, token) => { data, error }
 };
 
 const cache = new Map(); // email -> { exists, at }
@@ -133,6 +135,62 @@ async function sendResetEmail(email, { origin = null, requireAccount = true } = 
   }
 }
 
-function _reset() { cache.clear(); sent.clear(); }
+// ---- email sign-in codes (per account) ----
+const codesSent = new Map(); // email -> [times], last hour
 
-module.exports = { accountExists, signIn, sendResetEmail, resetRedirect, hooks, _reset };
+/** Seconds until another code may be sent to this email (0 = now). Same for every email, so it reveals nothing. */
+function codeWaitSeconds(e) {
+  const now = clock.now();
+  const times = (codesSent.get(e) || []).filter((t) => now - t < 60 * 60 * 1000);
+  codesSent.set(e, times);
+  const cooldownMs = config.security.loginCodeCooldownSeconds * 1000;
+  const last = times[times.length - 1];
+  if (last && now - last < cooldownMs) return Math.ceil((cooldownMs - (now - last)) / 1000);
+  if (times.length >= config.security.loginCodeMaxPerHour) return Math.ceil((times[0] + 60 * 60 * 1000 - now) / 1000);
+  return 0;
+}
+
+/**
+ * Email a one-time sign-in code (Supabase's own code email) to an EXISTING
+ * account only - never creates one. Returns
+ *   { status: 'sent' | 'wait' | 'skipped' | 'failed', waitSeconds?, reason? }
+ * 'skipped' (no account / locked) looks the same as 'sent' to the visitor.
+ */
+async function sendLoginCode(email) {
+  const e = normEmail(email);
+  if (!isEmail(e)) return { status: 'skipped', reason: 'not an email' };
+  const wait = codeWaitSeconds(e);
+  if (wait > 0) return { status: 'wait', waitSeconds: wait };
+  if (!codesSent.has(e) && codesSent.size >= CAP) codesSent.delete(codesSent.keys().next().value);
+  codesSent.get(e).push(clock.now());
+  try {
+    if (await require('./locks').isLocked(e)) return { status: 'skipped', reason: 'account locked' };
+    let result;
+    if (hooks.sendCode) result = await hooks.sendCode(e);
+    else {
+      const sb = anonClient();
+      if (!sb) return { status: 'failed', reason: 'not configured' };
+      result = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: false } });
+    }
+    if (result?.error) {
+      // No such account: say nothing different to the visitor.
+      if (/signups? not allowed|user not found/i.test(result.error.message || '')) return { status: 'skipped', reason: 'no account' };
+      return { status: 'failed', reason: result.error.message };
+    }
+    return { status: 'sent' };
+  } catch (err) {
+    return { status: 'failed', reason: err.message };
+  }
+}
+
+/** Check a sign-in code. Returns { data, error } like supabase-js verifyOtp. */
+async function verifyLoginCode(email, token) {
+  if (hooks.verifyCode) return hooks.verifyCode(email, token);
+  const sb = anonClient();
+  if (!sb) return { data: null, error: { status: 503, message: 'not configured' } };
+  return sb.auth.verifyOtp({ email, token, type: 'email' });
+}
+
+function _reset() { cache.clear(); sent.clear(); codesSent.clear(); }
+
+module.exports = { accountExists, signIn, sendResetEmail, resetRedirect, sendLoginCode, verifyLoginCode, hooks, _reset };

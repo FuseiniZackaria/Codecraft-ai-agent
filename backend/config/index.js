@@ -97,6 +97,9 @@ module.exports = {
     lockDurationMinutes: numberOr(process.env.SECURITY_LOCK_DURATION_MINUTES, 0),
     resetEmailCooldownMinutes: numberOr(process.env.SECURITY_RESET_EMAIL_COOLDOWN_MINUTES, 15),
     resetEmailMaxPerDay: numberOr(process.env.SECURITY_RESET_EMAIL_MAX_PER_DAY, 3),
+    // Email sign-in codes: at most one per account per cooldown, and a cap per hour.
+    loginCodeCooldownSeconds: numberOr(process.env.SECURITY_LOGIN_CODE_COOLDOWN_SECONDS, 60),
+    loginCodeMaxPerHour: numberOr(process.env.SECURITY_LOGIN_CODE_MAX_PER_HOUR, 5),
     // Who locked-out people should contact (shown on the login page and in the lock email).
     supportContact: (process.env.SECURITY_SUPPORT_CONTACT || '').trim() || null,
     // SMTP for the lock / unlock emails to the account holder. Unset = those emails are skipped.
