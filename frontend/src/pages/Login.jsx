@@ -27,6 +27,8 @@ export default function Login() {
   // The account is locked: a calm note with who to contact ({ message, support }).
   const [locked, setLocked] = useState(null);
   const [codeSent, setCodeSent] = useState(false);
+  // Whether the code went out through the CodeCraft server (then it's checked there too).
+  const [codeViaServer, setCodeViaServer] = useState(true);
   const [code, setCode] = useState('');
 
   // The server sleeps when nobody has used it for a while and takes up to a
@@ -63,13 +65,18 @@ export default function Login() {
       // Through the CodeCraft server, which limits how often codes can be sent.
       const { status, body } = await api.sendEmailCode(email.trim());
       if (status === 200) {
+        setCodeViaServer(true);
         setCodeSent(true);
         return;
       }
-      if (!(status === 404 || (status === 503 && body.code === 'login_not_configured'))) { // 404: an older server without this route
+      // An older server without this route answers 404, or 401 (its login check
+      // catches unknown /api paths); the new one never sends those here.
+      const oldServer = status === 404 || status === 401 || (status === 503 && body.code === 'login_not_configured');
+      if (!oldServer) {
         throw new Error(body.error || "Couldn't send the code. Please try again.");
       }
       // The server isn't set up for this yet: ask Supabase directly, as before.
+      setCodeViaServer(false);
       const { error: otpError } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: { shouldCreateUser: false },
@@ -100,21 +107,24 @@ export default function Login() {
     setError(null);
     setLocked(null);
     try {
-      // Checked by the CodeCraft server, so wrong codes count like wrong passwords.
-      const { status, body } = await api.verifyEmailCode(email.trim(), token);
-      if (status === 200 && body.access_token) {
-        const { error: sessionError } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
-        if (sessionError) throw sessionError;
-        return; // App.jsx picks up the new session via onAuthStateChange.
+      // Checked by the CodeCraft server (wrong codes count like wrong passwords),
+      // unless the code itself was sent the old way.
+      if (codeViaServer) {
+        const { status, body } = await api.verifyEmailCode(email.trim(), token);
+        if (status === 200 && body.access_token) {
+          const { error: sessionError } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
+          if (sessionError) throw sessionError;
+          return; // App.jsx picks up the new session via onAuthStateChange.
+        }
+        if (status === 429 && body.code === 'account_locked') {
+          setLocked({ message: body.message, support: body.support });
+          return;
+        }
+        if (!(status === 404 || (status === 503 && body.code === 'login_not_configured'))) {
+          throw new Error(body.error || 'Sign-in failed. Please try again.');
+        }
       }
-      if (status === 429 && body.code === 'account_locked') {
-        setLocked({ message: body.message, support: body.support });
-        return;
-      }
-      if (!(status === 404 || (status === 503 && body.code === 'login_not_configured'))) { // 404: an older server without this route
-        throw new Error(body.error || 'Sign-in failed. Please try again.');
-      }
-      // The server isn't set up for this yet: check the code with Supabase directly, as before.
+      // The server isn't set up for this: check the code with Supabase directly, as before.
       const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' });
       if (verifyError) throw verifyError;
     } catch (err) {
